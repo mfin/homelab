@@ -15,6 +15,11 @@ app-template:
             TZ: Europe/Ljubljana
             SIGNUPS_ALLOWED: false
             WEBSOCKET_ENABLED: true
+            SSO_ENABLED: true
+            SSO_ONLY: false
+            SSO_AUTHORITY: https://pocket.mfin.app
+            SSO_CLIENT_ID: vaultwarden
+            SSO_PKCE: true
           envFrom:
             - secretRef:
                 name: vaultwarden-secret
