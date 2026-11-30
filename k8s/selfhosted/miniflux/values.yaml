@@ -22,15 +22,20 @@ app-template:
             CREATE_ADMIN: "1"
             # DEBUG: "1"
             LOG_DATE_TIME: "1"
-            # OAUTH2_CLIENT_ID: miniflux
-            # OAUTH2_USER_CREATION: "1"
-            # OAUTH2_PROVIDER: oidc
+            OAUTH2_PROVIDER: oidc
+            OAUTH2_CLIENT_ID: miniflux
+            OAUTH2_OIDC_PROVIDER_NAME: PocketID
+            OAUTH2_OIDC_DISCOVERY_ENDPOINT: https://pocket.mfin.app
+            OAUTH2_REDIRECT_URL: https://rss.mfin.app/oauth2/oidc/callback
+            OAUTH2_USER_CREATION: "1"
             POLLING_SCHEDULER: round_robin
             POLLING_FREQUENCY: "15"
             RUN_MIGRATIONS: "1"
           envFrom:
             - secretRef:
                 name: miniflux
+            - secretRef:
+                name: miniflux-oidc
           probes:
             liveness: &probes
               enabled: true
