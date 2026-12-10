@@ -15,7 +15,7 @@ spec:
                   name: postgres
               - secretRef:
                   name: minio
-              image: ghcr.io/mfin/postgres-minio-backup:rolling@sha256:f8afcbffed6076d222cd76abd80b1c125c1ff8f70102a368a10b7268ec3cc810
+              image: ghcr.io/mfin/postgres-s3-backup:18.7@sha256:a76f1d28eca39bd1427482569a0c0356df21a8fb4df9f40bd948fa7c6c166f89
               imagePullPolicy: IfNotPresent
               name: nocodb-backup
               terminationMessagePath: /dev/termination-log
