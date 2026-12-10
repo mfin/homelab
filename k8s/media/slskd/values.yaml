@@ -109,7 +109,7 @@ app-template:
     data:
       enabled: true
       type: nfs
-      server: synology.mfin.internal
+      server: synology.mtl.mfin.internal
       path: /volume1/data
       globalMounts:
         - path: /data

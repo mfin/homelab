@@ -9,7 +9,7 @@ csi-driver-nfs:
     create: true
     name: nfs-direct
     parameters:
-      server: synology.mfin.internal
+      server: synology.mtl.mfin.internal
       share: /volume1/data
     mountOptions:
       - nfsvers=4.2
