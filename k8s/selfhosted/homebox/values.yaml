@@ -54,3 +54,6 @@ app-template:
       existingClaim: homebox
       globalMounts:
         - path: /data
+
+volsync:
+  enabled: true

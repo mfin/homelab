@@ -76,3 +76,6 @@ grafana:
     datasources:
       enabled: true
       searchNamespace: ALL
+
+volsync:
+  enabled: true

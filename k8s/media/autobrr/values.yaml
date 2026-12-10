@@ -51,3 +51,6 @@ app-template:
         - subPath: config.toml
           path: /config/config.toml
           readOnly: true
+
+volsync:
+  enabled: true

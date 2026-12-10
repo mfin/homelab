@@ -49,3 +49,6 @@ app-template:
     data:
       enabled: true
       existingClaim: vaultwarden
+
+volsync:
+  enabled: true

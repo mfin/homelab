@@ -118,3 +118,6 @@ app-template:
       existingClaim: slskd
     tmp:
       type: emptyDir
+
+volsync:
+  enabled: true

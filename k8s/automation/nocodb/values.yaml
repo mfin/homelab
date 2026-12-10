@@ -45,3 +45,6 @@ app-template:
       existingClaim: nocodb
       globalMounts:
         - path: /usr/app/data
+
+volsync:
+  enabled: true

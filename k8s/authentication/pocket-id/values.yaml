@@ -44,3 +44,6 @@ app-template:
       existingClaim: pocket-id
       globalMounts:
         - path: /app/data
+
+volsync:
+  enabled: true

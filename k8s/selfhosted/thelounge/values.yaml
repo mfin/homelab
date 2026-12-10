@@ -33,3 +33,6 @@ app-template:
       existingClaim: thelounge-logs
       globalMounts:
         - path: /config/logs
+
+volsync:
+  enabled: true

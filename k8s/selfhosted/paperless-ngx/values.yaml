@@ -100,3 +100,6 @@ app-template:
       type: emptyDir
       globalMounts:
         - path: /mnt/scripts
+
+volsync:
+  enabled: true

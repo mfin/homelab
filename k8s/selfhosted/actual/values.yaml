@@ -58,3 +58,6 @@ app-template:
       existingClaim: actual
       globalMounts:
         - path: /data
+
+volsync:
+  enabled: true

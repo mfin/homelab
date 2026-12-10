@@ -83,3 +83,6 @@ app-template:
           subPath: tmp
         - path: /var/log
           subPath: var-log
+
+volsync:
+  enabled: true

@@ -55,3 +55,6 @@ app-template:
     config:
       enabled: true
       existingClaim: multi-scrobbler
+
+volsync:
+  enabled: true

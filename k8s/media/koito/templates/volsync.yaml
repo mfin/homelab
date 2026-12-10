@@ -18,6 +18,7 @@ spec:
         RESTIC_PASSWORD: "{{ `{{ .password }}` }}"
         AWS_ACCESS_KEY_ID: "{{ `{{ .accessKey }}` }}"
         AWS_SECRET_ACCESS_KEY: "{{ `{{ .secretKey }}` }}"
+        AWS_REGION: garage
   data:
   - secretKey: repository
     remoteRef:
@@ -37,10 +38,9 @@ kind: ReplicationSource
 metadata:
   name: koito
 spec:
-  paused: true
   sourcePVC: koito
   trigger:
-    schedule: "0 0 * * *"
+    schedule: "20 3 * * *"
   restic:
     copyMethod: Clone
     pruneIntervalDays: 10

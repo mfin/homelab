@@ -44,3 +44,6 @@ app-template:
         - subPath: config.yml
           path: /app/config/config.yml
           readOnly: true
+
+volsync:
+  enabled: true

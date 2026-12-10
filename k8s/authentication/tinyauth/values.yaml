@@ -46,3 +46,6 @@ app-template:
     data:
       enabled: true
       existingClaim: tinyauth
+
+volsync:
+  enabled: true

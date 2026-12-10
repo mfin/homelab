@@ -1,26 +1,46 @@
 {{- /* VolSync disabled by default. Set volsync.enabled=true in values to re-enable. */ -}}
 {{- if and .Values.volsync .Values.volsync.enabled }}
 ---
-apiVersion: v1
-kind: Secret
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
 metadata:
   name: grafana-restic-secret
-type: Opaque
-stringData:
-  RESTIC_REPOSITORY: '{{ .Values.volsync.repository }}/grafana'
-  RESTIC_PASSWORD: '{{ .Values.volsync.password }}'
-  AWS_ACCESS_KEY_ID: '{{ .Values.volsync.accessKey }}'
-  AWS_SECRET_ACCESS_KEY: '{{ .Values.volsync.secretKey }}'
+spec:
+  refreshInterval: 1h0m0s
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: bitwarden-secrets-manager
+  target:
+    name: grafana-restic-secret
+    template:
+      data:
+        RESTIC_REPOSITORY: "{{ `{{ .repository }}` }}/grafana"
+        RESTIC_PASSWORD: "{{ `{{ .password }}` }}"
+        AWS_ACCESS_KEY_ID: "{{ `{{ .accessKey }}` }}"
+        AWS_SECRET_ACCESS_KEY: "{{ `{{ .secretKey }}` }}"
+        AWS_REGION: garage
+  data:
+    - secretKey: repository
+      remoteRef:
+        key: "VOLSYNC_REPOSITORY"
+    - secretKey: password
+      remoteRef:
+        key: "VOLSYNC_PASSWORD"
+    - secretKey: accessKey
+      remoteRef:
+        key: "VOLSYNC_ACCESS_KEY"
+    - secretKey: secretKey
+      remoteRef:
+        key: "VOLSYNC_SECRET_KEY"
 ---
 apiVersion: volsync.backube/v1alpha1
 kind: ReplicationSource
 metadata:
   name: grafana
 spec:
-  paused: true
   sourcePVC: grafana
   trigger:
-    schedule: "0 0 * * *"
+    schedule: "50 5 * * *"
   restic:
     copyMethod: Clone
     pruneIntervalDays: 10

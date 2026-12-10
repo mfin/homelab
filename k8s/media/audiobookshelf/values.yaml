@@ -84,3 +84,6 @@ app-template:
       path: /volume1/data
       globalMounts:
         - path: /data
+
+volsync:
+  enabled: true

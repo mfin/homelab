@@ -35,3 +35,6 @@ app-template:
       existingClaim: dbgate
       globalMounts:
         - path: /root/.dbgate
+
+volsync:
+  enabled: true
