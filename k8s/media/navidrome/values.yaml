@@ -1,13 +1,13 @@
 app-template:
   controllers:
     main:
-      replicas: 0
+      replicas: 1
       type: statefulset
       containers:
         main:
           image:
             repository: ghcr.io/navidrome/navidrome
-            tag: 0.62.0
+            tag: 0.65.0
           env:
             TZ: Europe/Ljubljana
             ND_ENABLEINSIGHTSCOLLECTOR: "false"
