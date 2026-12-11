@@ -4,7 +4,8 @@
 
 - Assessment completed on 2026-12-11. All five applications were Synced and Healthy at assessment.
 - The user approved starting with Bichon on 2026-12-11.
-- Bichon work is limited to correcting and testing its backup path, performing an isolated restore test, and taking a consistent pre-upgrade backup. Its image remains `2.0.2` during this work.
+- Bichon backup correction, consistent pre-upgrade backup, and isolated restore verification are complete. Its image remains `2.0.2`; no version, probe, or trusted-proxy changes have been applied.
+- The approved Bichon pre-upgrade restore point is `backup-2026-12-11T09:15:22`. The earlier same-day path-test archive was created while Bichon was running and is not the upgrade rollback point.
 - No application image tags or upgrade manifests have been changed as part of the assessment.
 - Paperless target preference is `3.6.0`; `3.5.1` remains the conservative alternative and must be confirmed before that stage.
 - Multi-scrobbler authentication recommendation is `AUTH_MODE=disabled`, conditional on the complete external HTTPRoute remaining protected by Envoy/Pocket ID OIDC. Native authentication remains the alternative and must be confirmed before that stage.
@@ -86,6 +87,24 @@ In `/Users/mfin/VC/mfin/censored/k8s/apps/bichon/values.yaml`:
 ### Rollback
 
 Scale down, restore the complete pre-upgrade `/data` backup, then run `2.0.2`. Do not rely on an image-only rollback after the token migration.
+
+### Completed backup checkpoint — 2026-12-11
+
+- Corrected the borgmatic profile from `/volume1/data/bichon` to `/volume1/data/emails`, mounted at `/data/bichon`. Censored commit: `ef4a0d1`.
+- Reconciled the borgmatic application and confirmed the live CronJob uses the corrected NFS path. It remains suspended pending the version migration to avoid overlapping backup and reindex work.
+- Temporarily scaled Bichon to zero through GitOps for a consistent backup (`9534a6f`), then reverted that change (`49e78e2`). Bichon is running one ready replica on `docker.io/rustmailer/bichon:2.0.2`; the Argo CD application is Synced/Healthy and the HTTPRoute redirects to Pocket ID as expected.
+- Created consistent archive `backup-2026-12-11T09:15:22` in the Hetzner borg repository.
+  - Fingerprint: `5fdf77085686bc22742f1881dfcd59ebd38d83c8b0c87fd7db819aefebd40336`.
+  - 10.62 GB original, 9.53 GB compressed, 8.09 MB newly deduplicated.
+  - Borg repository check passed; cryptographic verification checked 4,643 chunks with zero integrity errors.
+- Extracted that archive to an isolated `emptyDir`; the live NFS dataset was mounted read-only only for comparison.
+  - Compared 346 restored files totaling 10,624,957,419 bytes.
+  - No missing, extra, or SHA-256-mismatched files.
+  - `STORAGE_VERSION` is `2`; `mailbox.db` and `meta.db` have valid `redb` headers.
+  - Restore log: `/private/var/folders/_3/cpywpwlx0r115458flmc_zs40000gn/T/opencode/bichon-restore-test.log`.
+- Backup log: `/private/var/folders/_3/cpywpwlx0r115458flmc_zs40000gn/T/opencode/bichon-consistent-backup.log`.
+
+The next gate is explicit approval to prepare and execute the Bichon `2.4.8` maintenance/reindex migration. That gate includes setting the health probes and narrow `BICHON_TRUSTED_PROXIES`, which were intentionally not changed during backup validation.
 
 ## 2. Paperless-ngx — `2.20.15` → v3
 
