@@ -123,12 +123,14 @@ Scale down, restore the complete pre-upgrade `/data` backup, then run `2.0.2`. D
 - The Bichon Argo CD application is Synced/Healthy at revision `8b3d3397d4d71cb54c663b0751e26b981e7efe38`.
 - The external route remains protected by Pocket ID OIDC and redirects to the expected authorization endpoint.
 - Post-restart index sizes are 175,810,968 bytes active and 156,489,933 bytes for the retained previous indexes.
+- The user completed WebUI validation on 2026-12-11 and reported that all requested checks passed: login, search, sender names/aliases, contact pickers, attachment preview, tags, message content, and ingestion, including representative checks for the `blob_missing` caveat.
 
 Remaining Bichon gates:
 
-1. Validate login, search, sender names/aliases, contact pickers, attachment preview, tags, message content, and ingestion in the WebUI. The 362 `blob_missing` records require representative UI checks; metadata remains indexed but the corresponding bodies are empty. Do not interpret zero skipped documents as proof that all blob content is healthy.
-2. Take and verify a post-upgrade backup.
-3. Only after successful UI validation and the post-upgrade backup, decide whether to remove `bichon-indices.old-20261211-084949` and re-enable the borgmatic schedule.
+1. Take and verify a post-upgrade backup.
+2. Only after successful UI validation and the post-upgrade backup, decide whether to remove `bichon-indices.old-20261211-084949` and re-enable the borgmatic schedule.
+
+The 362 `blob_missing` records remain a documented caveat: metadata is indexed but the corresponding bodies are empty. Successful representative UI checks do not prove that all 362 blobs are healthy.
 
 The pre-upgrade archive remains the rollback point until the post-upgrade validation and backup are complete.
 
