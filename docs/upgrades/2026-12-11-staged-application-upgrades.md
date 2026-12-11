@@ -1,0 +1,236 @@
+# Staged application upgrade plan — 2026-12-11
+
+## Status and approval
+
+- Assessment completed on 2026-12-11. All five applications were Synced and Healthy at assessment.
+- The user approved starting with Bichon on 2026-12-11.
+- Bichon work is limited to correcting and testing its backup path, performing an isolated restore test, and taking a consistent pre-upgrade backup. Its image remains `2.0.2` during this work.
+- No application image tags or upgrade manifests have been changed as part of the assessment.
+- Paperless target preference is `3.6.0`; `3.5.1` remains the conservative alternative and must be confirmed before that stage.
+- Multi-scrobbler authentication recommendation is `AUTH_MODE=disabled`, conditional on the complete external HTTPRoute remaining protected by Envoy/Pocket ID OIDC. Native authentication remains the alternative and must be confirmed before that stage.
+- Bichon may proceed as a version-only upgrade on its existing direct-NFS storage. That storage configuration is unsupported by Bichon and remains a separately tracked risk; do not silently combine this upgrade with a storage migration.
+
+## Sequence
+
+| Order | Application | Current | Target/path |
+|---|---|---|---|
+| 1 | Bichon | `2.0.2` | `2.4.8`, including the required index rebuild |
+| 2 | Paperless-ngx | `2.20.15` | `3.6.0` preferred, or conservative `3.5.1` |
+| 3 | Navidrome | `0.62.0` | `0.65.0` |
+| 4 | multi-scrobbler | `0.14.1` | `0.21.0` → `0.21.7` |
+| 5 | Koito | `v0.1.7` | `v0.2.1` → `v0.3.2` |
+
+Multi-scrobbler must precede Koito. Its `0.21.7` client is compatible with both the existing Koito `0.1.7` and target Koito `0.3.2`, avoiding the unverified old-multi-scrobbler/new-Koito combination.
+
+For Paperless, `3.6.0` performs the v3/Tantivy migration once. Version `3.5.1` avoids adopting a same-day release, but moving to `3.6.0` later causes another Tantivy rebuild.
+
+## Common execution rules
+
+For each application:
+
+1. Confirm the current deployment and Argo CD health.
+2. Take and verify fresh application and database backups.
+3. Change only that application and review the rendered diff.
+4. Deploy and validate logs, storage, authentication, and real functionality.
+5. Stop immediately on failure; do not proceed to the next application.
+6. Retain pre-upgrade backups until all five upgrades are validated.
+7. Keep Forgejo excluded. Do not reintroduce Forgejo backups or resources.
+8. Keep VolSync repository configuration and credentials sourced from Bitwarden, not chart values, and retain `AWS_REGION: garage`.
+9. Keep PostgreSQL backups targeted at `https://s3.mfin.app`, bucket `postgres-backups`, using Bitwarden keys `S3_POSTGRES_BACKUP_KEY` and `S3_POSTGRES_BACKUP_SECRET`.
+
+The backup baseline is 41 VolSync ReplicationSources and nine PostgreSQL backups. Garage borgmatic was verified separately with a 7.25 GB archive and clean repository/integrity checks.
+
+## 1. Bichon — `2.0.2` → `2.4.8`
+
+### Current facts and risks
+
+- Live NFS export: `synology.mtl.mfin.internal:/volume1/data/emails`, mounted at `/data`.
+- Suspended borgmatic profile incorrectly mounts `/volume1/data/bichon`; its source path is `/data/bichon`.
+- Live `/data` contains `STORAGE_VERSION=2`, approximately 152 MiB of indexes, about 3.1 GiB of EML data, and about 6.5 GiB of `bichon-storage`.
+- `migrate-v2-job.yaml` is obsolete and uses the wrong storage path. Do not rerun it.
+- Bichon's official documentation states direct NFS writes are unsupported. This is an existing risk and a separate future storage-migration decision.
+- Bichon `2.3.0` requires index format 4. Start `2.4.8` in maintenance mode, run `bichon-admin reindex --yes --bichon-root-dir /data`, then restart normally.
+- Bichon `2.4.5` irreversibly converts stored bearer tokens to BLAKE3 digests. Rollback requires the pre-upgrade data backup, not only an image downgrade.
+
+### Backup correction and verification (approved starting point)
+
+1. Correct the borgmatic NFS source to `/volume1/data/emails`, mounted at `/data/bichon`, matching the configured source directory.
+2. Keep the backup covering all active `/data` content required for recovery: `STORAGE_VERSION`, `bichon-indices`, `bichon-storage`, `eml`, `envelope`, `mailbox.db`, `meta.db`, and `memdb`. Logs/caches may remain excluded.
+3. Render/test the chart and deploy only the backup-profile correction.
+4. Run a manual borgmatic job and inspect its logs. Confirm the source path is non-empty and the archive contains the expected live data.
+5. Stop Bichon for a consistent backup.
+6. Restore the archive into an isolated temporary NFS mount/path. Never restore over `/volume1/data/emails`.
+7. Verify the restored files, storage version, expected sizes, and database readability. Keep the restore artifacts isolated.
+8. Restart Bichon on the original version and verify health before proceeding.
+9. Take a final fresh consistent backup immediately before the version migration.
+
+### Manifest preparation before version migration
+
+In `/Users/mfin/VC/mfin/censored/k8s/apps/bichon/values.yaml`:
+
+- Change the image tag to `2.4.8` only after backup/restore validation.
+- Set liveness to `/healthz`.
+- Set readiness to `/api/status`.
+- Add `BICHON_TRUSTED_PROXIES` using narrow actual Envoy peer/pod CIDRs, never `*`.
+- Retain `BICHON_ROOT_DIR=/data` and the existing NFS mount.
+
+### Migration and validation
+
+1. Ensure at least 1.15× the index size is free; current indexes are about 152 MiB, so the minimum is about 175 MiB plus operational headroom.
+2. Start `2.4.8` in its documented maintenance mode.
+3. Run `bichon-admin reindex --yes --bichon-root-dir /data`.
+4. Confirm successful completion and index format 4, then restart normally.
+5. Keep `bichon-indices.old-*` until validation and a post-upgrade backup are complete.
+6. Validate `/healthz`, `/api/status`, OIDC/login, mailbox/message counts, search, message bodies/attachments, and ingestion.
+
+### Rollback
+
+Scale down, restore the complete pre-upgrade `/data` backup, then run `2.0.2`. Do not rely on an image-only rollback after the token migration.
+
+## 2. Paperless-ngx — `2.20.15` → v3
+
+Take fresh PostgreSQL and Paperless VolSync backups before the v3 migration. `PAPERLESS_SECRET_KEY` is already present and must remain unchanged.
+
+In `k8s/selfhosted/paperless-ngx/values.yaml`:
+
+- Set the image tag to the selected v3 target.
+- Rename `PAPERLESS_CONSUMER_POLLING` to `PAPERLESS_CONSUMER_POLLING_INTERVAL`, retaining value `60`.
+- Add `PAPERLESS_CONSUMER_DELETE_DUPLICATES=true`.
+
+In `k8s/selfhosted/paperless-ngx/templates/pushover-notifier.yaml`, remove all assignments that overwrite `DOCUMENT_*` environment variables from `$1`–`$8`. The v3 post-consume script must consume the supplied environment variables directly; the existing `DOCUMENT_URL` construction can remain.
+
+Migration expectations:
+
+- Direct v2 → v3 migration from `2.20.15` is supported.
+- Task history is cleared.
+- Saved searches/views are migrated.
+- Whoosh indexes are rebuilt as Tantivy indexes.
+- `3.6.0` upgrades Tantivy to `0.27` and performs another rebuild.
+
+Validate login/remote-user authentication, document/tag/correspondent counts, OCR, full-text search, saved views, previews/downloads, consumption, and Pushover notification content.
+
+Rollback requires the old image plus the pre-upgrade database/PVC restore. Do not simply downgrade the image after v3 migrations.
+
+## 3. Navidrome — `0.62.0` → `0.65.0`
+
+Take a fresh `/config`/database backup. Version `0.64.0` re-encodes all internal IDs, so clients caching IDs may need to re-sync.
+
+The manifest requires only the image-tag change. Retain:
+
+```yaml
+ND_AGENTS: "plexsonic,apple-music,deezer,lastfm,listenbrainz"
+```
+
+This preserves Last.fm even though it is no longer a default agent in `0.65.0`.
+
+After deployment:
+
+- Confirm the `0.64.0` ID migration completes successfully.
+- Trigger/allow a full library scan to populate movement-number/count metadata.
+- Validate login, library counts, search, playback, transcoding, playlists, artwork, and external clients.
+- Verify Now Playing/scrobbling reaches multi-scrobbler through the internal ListenBrainz endpoint.
+- Re-sync clients that cache Navidrome item IDs.
+
+For rollback, restore the pre-upgrade database and then run `0.62.0`; the ID re-encoding makes image-only rollback unsafe.
+
+## 4. multi-scrobbler — `0.14.1` → `0.21.0` → `0.21.7`
+
+### Preserve identities and settings
+
+Add:
+
+```yaml
+LASTFM_ID: unnamed-lfm
+LZ_ID: unnamed-lz
+KOITO_ID: unnamed-koito
+LZE_ID: unnamed
+```
+
+These match the live component identities. New IDs would detach stored plays and queues.
+
+Keep `MB_PRESETS=default,sensible,native`, `LZE_TRANSFORMS=musicbrainz`, and `LZE_TOKEN`. No `DATA_DIR` migration is needed because config/data remain under `/config`.
+
+### Required `0.21.0` migration boundary
+
+Before starting `0.21.0`:
+
+- Quiesce multi-scrobbler and back up the complete `/config`, especially `ms.db`, `ms-scrobble.cache`, and `currentCreds-lastfm-unnamed-lfm.json`.
+- Remember that the `0.20.0` metadata migration is irreversible; image rollback alone is not database rollback.
+- Migrate `/config` ownership from `abc` to distroless UID/GID `65532:65532`, preferably with a one-shot ownership job.
+- Explicitly configure a compatible user/securityContext and verify `ms.db` and credentials are writable. Do not rely on old LinuxServer `PUID`/`PGID` behavior.
+
+Deploy `0.21.0` and validate migrations, permissions, all four component IDs, retained queues/history, Last.fm credentials, OIDC access, transforms, and a complete Navidrome → multi-scrobbler → clients scrobble.
+
+Take another `/config` backup and deploy `0.21.7`. Repeat end-to-end validation for the ListenBrainz client, Koito client against Koito `v0.1.7`, Last.fm client, internal ListenBrainz ingress, MusicBrainz transform, and dashboard through Pocket ID OIDC.
+
+There are no additional mandatory stops between `0.21.0` and `0.21.7`.
+
+### Authentication
+
+Recommended value:
+
+```yaml
+AUTH_MODE: disabled
+```
+
+This is conditional on the complete external HTTPRoute remaining protected by Envoy/Pocket ID OIDC and no alternate public ingress bypassing it. It avoids double authentication while retaining the token-protected internal ListenBrainz workflow. Native multi-scrobbler authentication remains a valid defense-in-depth alternative.
+
+### Rollback
+
+At either stage, scale down, restore the corresponding pre-stage `/config` snapshot, and restore the previous image. Do not run an old image directly against a migrated `ms.db`.
+
+Free-key Last.fm live scrobbling remains supported; history/source features may be unavailable without Last.fm Pro.
+
+## 5. Koito — `v0.1.7` → `v0.2.1` → `v0.3.2`
+
+### Stage A — mandatory PostgreSQL → SQLite bridge
+
+Immediately before migration:
+
+- Take a fresh PostgreSQL backup.
+- Take a fresh `/config` VolSync backup.
+- Recount PostgreSQL listens. The review count was 758 and must be refreshed.
+- Retain the PostgreSQL database and backup after migration.
+
+In `k8s/media/koito/values.yaml`:
+
+- Set the image to `v0.2.1`.
+- Remove obsolete `KOITO_ALLOWED_HOSTS`.
+
+Keep `KOITO_DATABASE_URL` rendered for exactly one successful `v0.2.1` startup. This triggers automatic migration to `koito.db`. Do not add deprecated `KOITO_SQLITE_ENABLED`.
+
+Start `v0.2.1` once and verify:
+
+- Migration logs complete successfully.
+- `/config/koito.db` exists and is healthy.
+- SQLite listen count matches PostgreSQL.
+- Historical listens, statistics, login, and images are correct.
+
+Before any restart, remove `KOITO_DATABASE_URL` from the ExternalSecret template and remove its `postgresUrl` remote reference. Force/wait for secret reconciliation and verify the rendered secret no longer contains the variable.
+
+If migration fails, stop rather than repeatedly restarting. Restore the clean pre-migration `/config`, remove any partial SQLite database, and retry only after correcting the failure.
+
+### Stage B — `v0.3.2`
+
+Take another fresh `/config` backup, including SQLite and `image_cache`, then deploy `v0.3.2`. The later image-cache migration can lose uploaded images, making this second backup essential.
+
+`KOITO_DATABASE_URL` must remain absent: `v0.3.x` does not support PostgreSQL and will fail to start if it is present.
+
+Validate:
+
+- Listen count and history after both migrations
+- Login and API keys
+- Artist/album/custom images
+- Multi-scrobbler → Koito `validate-token` and `submit-listens`
+- Koito web stats/listens endpoints used by multi-scrobbler
+- Relay/import functionality
+
+Rollback to the prior image requires the corresponding pre-stage `/config` backup. After Koito has accepted new SQLite writes, an image-only rollback is insufficient.
+
+## Reference material
+
+Release notes and migration material collected during assessment are under:
+
+`/private/var/folders/_3/cpywpwlx0r115458flmc_zs40000gn/T/opencode/changelogs/`
+
+This temporary path is supporting research only; this document is the durable upgrade plan.
