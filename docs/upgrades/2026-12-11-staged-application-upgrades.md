@@ -4,9 +4,10 @@
 
 - Assessment completed on 2026-12-11. All five applications were Synced and Healthy at assessment.
 - The user approved starting with Bichon on 2026-12-11.
-- Bichon backup correction, consistent pre-upgrade backup, isolated restore verification, the `2.4.8` upgrade, and the required reindex are complete.
-- The approved Bichon pre-upgrade restore point is `backup-2026-12-11T09:15:22`. The earlier same-day path-test archive was created while Bichon was running and is not the upgrade rollback point.
-- Bichon service-level health is verified on `2.4.8`. Browser-level functional validation, a post-upgrade backup, and the decision on removing old indexes and re-enabling borgmatic remain pending.
+- Bichon backup correction, consistent pre-upgrade backup, isolated restore verification, the `2.4.8` upgrade, required reindex, browser validation, and a verified post-upgrade backup are complete.
+- The approved Bichon pre-upgrade restore point was `backup-2026-12-11T09:15:22`. It was subsequently pruned during the manual post-upgrade backup and is no longer available.
+- Bichon is healthy and user-validated on `2.4.8`. The user explicitly waived further rollback testing on 2026-12-11 because the new version works and no rollback is intended. **Bichon does not have a verified rollback path.**
+- The old Bichon indexes remain retained. Removing them and re-enabling the suspended borgmatic schedule remain separate, pending decisions.
 - Paperless-ngx, Navidrome, multi-scrobbler, and Koito have not yet been upgraded and remain at their assessed versions.
 - Paperless target preference is `3.6.0`; `3.5.1` remains the conservative alternative and must be confirmed before that stage.
 - Multi-scrobbler authentication recommendation is `AUTH_MODE=disabled`, conditional on the complete external HTTPRoute remaining protected by Envoy/Pocket ID OIDC. Native authentication remains the alternative and must be confirmed before that stage.
@@ -16,7 +17,7 @@
 
 | Order | Application | Current | Target/path |
 |---|---|---|---|
-| 1 | Bichon | `2.4.8` (upgraded; final validation pending) | `2.4.8`, including the required index rebuild |
+| 1 | Bichon | `2.4.8` (upgraded and validated; rollback waived) | `2.4.8`, including the required index rebuild |
 | 2 | Paperless-ngx | `2.20.15` | `3.6.0` preferred, or conservative `3.5.1` |
 | 3 | Navidrome | `0.62.0` | `0.65.0` |
 | 4 | multi-scrobbler | `0.14.1` | `0.21.0` → `0.21.7` |
@@ -125,14 +126,32 @@ Scale down, restore the complete pre-upgrade `/data` backup, then run `2.0.2`. D
 - Post-restart index sizes are 175,810,968 bytes active and 156,489,933 bytes for the retained previous indexes.
 - The user completed WebUI validation on 2026-12-11 and reported that all requested checks passed: login, search, sender names/aliases, contact pickers, attachment preview, tags, message content, and ingestion, including representative checks for the `blob_missing` caveat.
 
-Remaining Bichon gates:
+### Completed post-upgrade backup checkpoint — 2026-12-11
 
-1. Take and verify a post-upgrade backup.
-2. Only after successful UI validation and the post-upgrade backup, decide whether to remove `bichon-indices.old-20261211-084949` and re-enable the borgmatic schedule.
+- Temporarily scaled Bichon to zero through GitOps for a consistent backup (censored commit `0facd9a`), then restored one running replica with the pushed revert `6d4505c`.
+- Created post-upgrade archive `backup-2026-12-11T10:15:44`.
+  - Fingerprint: `30a035936521b23ba694bdd0603202d4b2cb91c5c37c765eb59c59b4ed759802`.
+  - Restore-verified in an isolated `emptyDir`: 370 files totaling 10,801,101,609 bytes.
+  - No missing, extra, or SHA-256-mismatched files; `mailbox.db` and `meta.db` have valid `redb` headers.
+  - Borg repository check verified 4,724 chunks with zero integrity errors.
+  - Backup log: `/private/var/folders/_3/cpywpwlx0r115458flmc_zs40000gn/T/opencode/bichon-post-upgrade-backup.log`.
+  - Restore log: `/private/var/folders/_3/cpywpwlx0r115458flmc_zs40000gn/T/opencode/bichon-post-upgrade-restore-test.log`.
+- Confirmed `borgmatic create --dry-run --stats -v 1` runs only the create action. The legacy `borgmatic --create ...` form unexpectedly ran create, prune, compact, and check.
+- The manual legacy invocation pruned `backup-2026-12-11T09:15:22`, the pre-upgrade rollback archive. The user confirmed there are no Hetzner or Synology snapshots. Surviving Bichon archives are `backup-2026-08-31T04:00:04`, `backup-2026-09-06T06:19:40`, and `backup-2026-12-11T10:15:44`.
+- Future manual create-only jobs must use `borgmatic create`; do not use the legacy `--create` form.
+
+### Rollback decision — 2026-12-11
+
+An exploratory isolated test established that Bichon `2.0.2` can start when a copy of the v3 blob metadata is converted back to the v2 layout. It did not complete authenticated content/search/attachment validation, so this is **not** a verified rollback procedure. The reconstructed WebUI bearer tokens were also older than Bichon's normal 168-hour idle expiry.
+
+The user then explicitly waived further rollback testing because `2.4.8` is working and no rollback is intended. Rollback validation must not be represented as complete. The incident affected recovery archives, not the healthy live dataset. Temporary rollback test pods, jobs, ConfigMaps, and secrets were removed; the old indexes were not deleted.
 
 The 362 `blob_missing` records remain a documented caveat: metadata is indexed but the corresponding bodies are empty. Successful representative UI checks do not prove that all 362 blobs are healthy.
 
-The pre-upgrade archive remains the rollback point until the post-upgrade validation and backup are complete.
+Remaining Bichon decisions, intentionally separate from the upgrade:
+
+1. Decide whether to remove `/data/bichon-indices.old-20261211-084949`.
+2. Before re-enabling borgmatic, add and validate protective retention such as `keep_within: 30d`; then decide whether to resume the schedule.
 
 ## 2. Paperless-ngx — `2.20.15` → v3
 
