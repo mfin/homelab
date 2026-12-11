@@ -4,9 +4,10 @@
 
 - Assessment completed on 2026-12-11. All five applications were Synced and Healthy at assessment.
 - The user approved starting with Bichon on 2026-12-11.
-- Bichon backup correction, consistent pre-upgrade backup, and isolated restore verification are complete. Its image remains `2.0.2`; no version, probe, or trusted-proxy changes have been applied.
+- Bichon backup correction, consistent pre-upgrade backup, isolated restore verification, the `2.4.8` upgrade, and the required reindex are complete.
 - The approved Bichon pre-upgrade restore point is `backup-2026-12-11T09:15:22`. The earlier same-day path-test archive was created while Bichon was running and is not the upgrade rollback point.
-- No application image tags or upgrade manifests have been changed as part of the assessment.
+- Bichon service-level health is verified on `2.4.8`. Browser-level functional validation, a post-upgrade backup, and the decision on removing old indexes and re-enabling borgmatic remain pending.
+- Paperless-ngx, Navidrome, multi-scrobbler, and Koito have not yet been upgraded and remain at their assessed versions.
 - Paperless target preference is `3.6.0`; `3.5.1` remains the conservative alternative and must be confirmed before that stage.
 - Multi-scrobbler authentication recommendation is `AUTH_MODE=disabled`, conditional on the complete external HTTPRoute remaining protected by Envoy/Pocket ID OIDC. Native authentication remains the alternative and must be confirmed before that stage.
 - Bichon may proceed as a version-only upgrade on its existing direct-NFS storage. That storage configuration is unsupported by Bichon and remains a separately tracked risk; do not silently combine this upgrade with a storage migration.
@@ -15,7 +16,7 @@
 
 | Order | Application | Current | Target/path |
 |---|---|---|---|
-| 1 | Bichon | `2.0.2` | `2.4.8`, including the required index rebuild |
+| 1 | Bichon | `2.4.8` (upgraded; final validation pending) | `2.4.8`, including the required index rebuild |
 | 2 | Paperless-ngx | `2.20.15` | `3.6.0` preferred, or conservative `3.5.1` |
 | 3 | Navidrome | `0.62.0` | `0.65.0` |
 | 4 | multi-scrobbler | `0.14.1` | `0.21.0` → `0.21.7` |
@@ -46,8 +47,8 @@ The backup baseline is 41 VolSync ReplicationSources and nine PostgreSQL backups
 ### Current facts and risks
 
 - Live NFS export: `synology.mtl.mfin.internal:/volume1/data/emails`, mounted at `/data`.
-- Suspended borgmatic profile incorrectly mounts `/volume1/data/bichon`; its source path is `/data/bichon`.
-- Live `/data` contains `STORAGE_VERSION=2`, approximately 152 MiB of indexes, about 3.1 GiB of EML data, and about 6.5 GiB of `bichon-storage`.
+- The suspended borgmatic profile originally mounted the stale `/volume1/data/bichon`; it was corrected on 2026-12-11 to `/volume1/data/emails`, mounted at `/data/bichon`.
+- After the upgrade, live `/data` contains `STORAGE_VERSION=2`, 175,810,968 bytes of active indexes, and the retained 156,489,933-byte previous indexes.
 - `migrate-v2-job.yaml` is obsolete and uses the wrong storage path. Do not rerun it.
 - Bichon's official documentation states direct NFS writes are unsupported. This is an existing risk and a separate future storage-migration decision.
 - Bichon `2.3.0` requires index format 4. Start `2.4.8` in maintenance mode, run `bichon-admin reindex --yes --bichon-root-dir /data`, then restart normally.
@@ -65,15 +66,16 @@ The backup baseline is 41 VolSync ReplicationSources and nine PostgreSQL backups
 8. Restart Bichon on the original version and verify health before proceeding.
 9. Take a final fresh consistent backup immediately before the version migration.
 
-### Manifest preparation before version migration
+### Manifest changes applied
 
-In `/Users/mfin/VC/mfin/censored/k8s/apps/bichon/values.yaml`:
+In `/Users/mfin/VC/mfin/censored/k8s/apps/bichon/values.yaml` (censored commit `8b3d339`):
 
-- Change the image tag to `2.4.8` only after backup/restore validation.
-- Set liveness to `/healthz`.
-- Set readiness to `/api/status`.
-- Add `BICHON_TRUSTED_PROXIES` using narrow actual Envoy peer/pod CIDRs, never `*`.
-- Retain `BICHON_ROOT_DIR=/data` and the existing NFS mount.
+- Image tag is `2.4.8`.
+- Liveness is `/healthz`.
+- Readiness is `/api/status`.
+- Startup is `/healthz`, allowing Bichon to remain in maintenance mode without a probe-triggered restart during the manually run reindex.
+- `BICHON_TRUSTED_PROXIES=10.42.0.0/24`, restricted to the actual Envoy pod network; never `*`.
+- `BICHON_ROOT_DIR=/data` and the existing direct-NFS mount remain unchanged.
 
 ### Migration and validation
 
@@ -104,7 +106,31 @@ Scale down, restore the complete pre-upgrade `/data` backup, then run `2.0.2`. D
   - Restore log: `/private/var/folders/_3/cpywpwlx0r115458flmc_zs40000gn/T/opencode/bichon-restore-test.log`.
 - Backup log: `/private/var/folders/_3/cpywpwlx0r115458flmc_zs40000gn/T/opencode/bichon-consistent-backup.log`.
 
-The next gate is explicit approval to prepare and execute the Bichon `2.4.8` maintenance/reindex migration. That gate includes setting the health probes and narrow `BICHON_TRUSTED_PROXIES`, which were intentionally not changed during backup validation.
+### Completed version migration checkpoint — 2026-12-11
+
+- Deployed Bichon `2.4.8` through censored commit `8b3d339`. Helm rendered the expected image, environment, and probes before deployment.
+- Bichon entered its documented maintenance mode because the indexes required a one-time format-4 rebuild. `/healthz` returned `ok`, `/api/status` was unready, and the startup/liveness configuration avoided a probe-triggered restart.
+- Ran `bichon-admin reindex --yes --bichon-root-dir /data` successfully in 140.4 seconds:
+  - 91,632 email documents examined and 91,632 unique email `(account, uid)` pairs validated.
+  - 5,858 attachment documents examined and validated.
+  - Both email and attachment indexes are marked `INDEX_FORMAT=4`.
+  - Zero documents were skipped/dropped.
+  - 362 documents have empty bodies and are listed in `/data/reindex-skipped.ndjson`; all 362 records have kind `blob_missing`.
+  - Previous indexes were retained at `/data/bichon-indices.old-20261211-084949`.
+  - Reindex log: `/private/var/folders/_3/cpywpwlx0r115458flmc_zs40000gn/T/opencode/bichon-reindex.log`.
+  - The skip report copy at `/private/var/folders/_3/cpywpwlx0r115458flmc_zs40000gn/T/opencode/bichon-reindex-skipped.ndjson` contains archive metadata and must be treated as sensitive.
+- Restarted Bichon normally after the rebuild. The pod is ready with zero restarts, `/healthz` returns `ok`, `/api/status` reports version `2.4.8`, and recent logs contain no errors or warnings.
+- The Bichon Argo CD application is Synced/Healthy at revision `8b3d3397d4d71cb54c663b0751e26b981e7efe38`.
+- The external route remains protected by Pocket ID OIDC and redirects to the expected authorization endpoint.
+- Post-restart index sizes are 175,810,968 bytes active and 156,489,933 bytes for the retained previous indexes.
+
+Remaining Bichon gates:
+
+1. Validate login, search, sender names/aliases, contact pickers, attachment preview, tags, message content, and ingestion in the WebUI. The 362 `blob_missing` records require representative UI checks; metadata remains indexed but the corresponding bodies are empty. Do not interpret zero skipped documents as proof that all blob content is healthy.
+2. Take and verify a post-upgrade backup.
+3. Only after successful UI validation and the post-upgrade backup, decide whether to remove `bichon-indices.old-20261211-084949` and re-enable the borgmatic schedule.
+
+The pre-upgrade archive remains the rollback point until the post-upgrade validation and backup are complete.
 
 ## 2. Paperless-ngx — `2.20.15` → v3
 
