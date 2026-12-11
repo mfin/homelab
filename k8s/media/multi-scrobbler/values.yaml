@@ -1,21 +1,25 @@
 app-template:
   controllers:
     main:
-      replicas: 0
+      replicas: 1
       type: statefulset
       containers:
         main:
           image:
             repository: ghcr.io/foxxmd/multi-scrobbler
-            tag: 0.14.1
+            tag: 0.21.0
           env:
             TZ: Europe/Ljubljana
             BASE_URL: https://multi-scrobbler.mfin.app
+            AUTH_MODE: disabled
+            KOITO_ID: unnamed-koito
             KOITO_USER: mfin
             KOITO_URL: http://koito.koito:4110
+            LZ_ID: unnamed-lz
             LASTFM_ID: unnamed-lfm
             LASTFM_ENABLE: "false"
             LASTFM_REDIRECT_URI: https://multi-scrobbler.mfin.app/lastfm/callback
+            LZE_ID: unnamed
             LZE_ENABLE: "true"
             MB_PRESETS: "default,sensible,native"
             LZE_TRANSFORMS: "musicbrainz"
@@ -39,6 +43,12 @@ app-template:
             limits:
               memory: 1000Mi
       pod:
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 65532
+          runAsGroup: 65532
+          fsGroup: 65532
+          fsGroupChangePolicy: OnRootMismatch
         annotations:
           reloader.stakater.com/auto: "true"
   service:
