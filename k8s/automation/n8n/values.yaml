@@ -17,13 +17,14 @@ app-template:
         main:
           image:
             repository: ghcr.io/n8n-io/n8n
-            tag: 2.50.5@sha256:66e0e08bdfd334e28b05e6ea817a5ade4721f9e5c1b078fecb30643ac8416c42
+            tag: 3.5.8@sha256:ff6579e7045a8916ea101cc11081ed7a3593d5cab61ad31d07fa48d2e1155f9b
           command: ["n8n"]
           env:
             GENERIC_TIMEZONE: Europe/Ljubljana
             N8N_PORT: &port 80
             N8N_EMAIL_MODE: smtp
             N8N_METRICS: true
+            N8N_RUNNERS_TASK_TIMEOUT: "300"
           envFrom:
             - secretRef:
                 name: n8n
