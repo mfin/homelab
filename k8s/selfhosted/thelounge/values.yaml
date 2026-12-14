@@ -5,6 +5,11 @@ app-template:
         reloader.stakater.com/auto: "true"
       type: statefulset
       replicas: 1
+      pod:
+        annotations:
+          # IRC egress via the VPN gateway: same exit IP as the autobrr
+          # announce bots, and the home IP stays out of tracker channels.
+          setGateway: "true"
       containers:
         main:
           image:

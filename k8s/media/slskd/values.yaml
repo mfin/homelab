@@ -1,7 +1,7 @@
 app-template:
   controllers:
     main:
-      replicas: 0
+      replicas: 1
       type: statefulset
       annotations:
         reloader.stakater.com/auto: "true"
@@ -18,7 +18,9 @@ app-template:
             SLSKD_NO_AUTH: true
             SLSKD_NO_HTTPS: true
             SLSKD_NO_VERSION_CHECK: true
-            SLSKD_SLSK_LISTEN_PORT: &soulseekPort 51530
+            # Peer port; inbound via AirVPN forward -> pod-gateway
+            # publicPorts/nat.conf -> static VXLAN IP (LB was 10.10.0.254).
+            SLSKD_SLSK_LISTEN_PORT: &soulseekPort 60835
           envFrom:
             - secretRef:
                 name: slskd-secret
@@ -48,6 +50,13 @@ app-template:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities: { drop: ["ALL"] }
+      pod:
+        annotations:
+          # VPN client via pod-gateway (webhook injects init+sidecar).
+          # Before enabling (replicas 1): forward 60835 TCP in the AirVPN
+          # client area; nat.conf then DNATs it to this pod's static
+          # VXLAN IP 172.16.1.11 (pod-gateway publicPorts).
+          setGateway: "true"
   defaultPodOptions:
     securityContext:
       runAsNonRoot: true
@@ -62,15 +71,6 @@ app-template:
       ports:
         http:
           port: *port
-    soulseek:
-      type: LoadBalancer
-      annotations:
-        lbipam.cilium.io/ips: 10.10.0.254
-      externalTrafficPolicy: Local
-      ports:
-        soulseek-tcp:
-          port: *soulseekPort
-          protocol: TCP
   route:
     main:
       hostnames:

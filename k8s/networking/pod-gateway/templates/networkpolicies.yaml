@@ -13,6 +13,12 @@
 # CiliumNetworkPolicy ("the ICMPs block may only be present without ToPorts").
 # The injected client init (client_init.sh) pings the gateway POD IP directly
 # (set -e: a failed ping crash-loops the init), so ICMP must be its own rule.
+#
+# Adding a client: setGateway pod annotation in its values + routed_namespaces
+# + webhook namespaceSelector in values.yaml + its endpoints in all four
+# lists in pod-gateway-vxlan below (+ publicPorts only if it needs inbound -
+# its hostname must match `hostname | cut -d'-' -f1` from the image scripts,
+# so hyphenated app names cannot receive inbound forwards).
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -72,6 +78,15 @@ spec:
         - matchLabels:
             "k8s:io.kubernetes.pod.namespace": qbittorrent
             app.kubernetes.io/name: qbittorrent
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": autobrr
+            app.kubernetes.io/name: autobrr
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": slskd
+            app.kubernetes.io/name: slskd
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": thelounge
+            app.kubernetes.io/name: thelounge
       toPorts:
         - ports:
             - port: "8472"
@@ -84,6 +99,15 @@ spec:
         - matchLabels:
             "k8s:io.kubernetes.pod.namespace": qbittorrent
             app.kubernetes.io/name: qbittorrent
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": autobrr
+            app.kubernetes.io/name: autobrr
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": slskd
+            app.kubernetes.io/name: slskd
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": thelounge
+            app.kubernetes.io/name: thelounge
       icmps:
         - fields:
             - type: 0
@@ -96,6 +120,15 @@ spec:
         - matchLabels:
             "k8s:io.kubernetes.pod.namespace": qbittorrent
             app.kubernetes.io/name: qbittorrent
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": autobrr
+            app.kubernetes.io/name: autobrr
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": slskd
+            app.kubernetes.io/name: slskd
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": thelounge
+            app.kubernetes.io/name: thelounge
       toPorts:
         - ports:
             - port: "8472"
@@ -107,6 +140,15 @@ spec:
         - matchLabels:
             "k8s:io.kubernetes.pod.namespace": qbittorrent
             app.kubernetes.io/name: qbittorrent
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": autobrr
+            app.kubernetes.io/name: autobrr
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": slskd
+            app.kubernetes.io/name: slskd
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": thelounge
+            app.kubernetes.io/name: thelounge
       icmps:
         - fields:
             - type: 0

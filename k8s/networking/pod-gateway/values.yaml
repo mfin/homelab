@@ -63,8 +63,11 @@ pod-gateway:
   DNS: 172.16.1.1
 
   routed_namespaces:
+    - autobrr
     - prowlarr
     - qbittorrent
+    - slskd
+    - thelounge
 
   # Ports forwarded from the VPN interface to routed PODs.
   # Reserve these at airvpn.org (Client area -> Ports); they work on all servers.
@@ -76,6 +79,13 @@ pod-gateway:
           port: 62871
         - type: udp
           port: 62871
+    # slskd peer port (Soulseek listens TCP only). Harmless while slskd is
+    # disabled; forward 60835 TCP at AirVPN before flipping replicas to 1.
+    - hostname: slskd
+      IP: 11
+      ports:
+        - type: tcp
+          port: 60835
 
   settings:
     # The image's dnsmasq trust anchors predate the root KSK-2024 rollover,
@@ -104,5 +114,8 @@ pod-gateway:
           - key: kubernetes.io/metadata.name
             operator: In
             values:
+              - autobrr
               - prowlarr
               - qbittorrent
+              - slskd
+              - thelounge

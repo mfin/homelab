@@ -22,6 +22,8 @@ app-template:
             limits:
               memory: 1000Mi
       pod:
+        annotations:
+          setGateway: "true"
         securityContext:
           runAsUser: 1028
           runAsGroup: 100
