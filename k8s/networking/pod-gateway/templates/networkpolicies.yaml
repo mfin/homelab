@@ -1,4 +1,19 @@
 ---
+# Egress from the gateway pod is strictly limited to:
+#   1. AirVPN WireGuard (world:1637/udp) - pod-gateway-wg
+#   2. kube-dns - pod-gateway-cluster-dns
+#   3. the routed client pods (VXLAN 8472/udp + ICMP heartbeats) - pod-gateway-vxlan
+# Everything else is denied (matches VPN_BLOCK_OTHER_TRAFFIC in the gateway pod).
+#
+# All three policies MUST select only the gateway pod (app.kubernetes.io/controller: main).
+# The webhook pod carries the same app.kubernetes.io/name label; selecting it would
+# block its kubelet probes and API-server traffic.
+#
+# IMPORTANT: `icmps` and `toPorts` can never share a rule - Cilium rejects the whole
+# CiliumNetworkPolicy ("the ICMPs block may only be present without ToPorts").
+# The injected client init (client_init.sh) pings the gateway POD IP directly
+# (set -e: a failed ping crash-loops the init), so ICMP must be its own rule.
+---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -7,10 +22,12 @@ spec:
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: pod-gateway
+      app.kubernetes.io/controller: main
   egress:
+    # AirVPN WireGuard handshake + tunnel (UDP 1637)
     - toEntities:
         - world
-    - toPorts:
+      toPorts:
         - ports:
             - port: "1637"
               protocol: UDP
@@ -23,15 +40,18 @@ spec:
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: pod-gateway
+      app.kubernetes.io/controller: main
   egress:
     - toEndpoints:
         - matchLabels:
             "k8s:io.kubernetes.pod.namespace": kube-system
             "k8s:k8s-app": kube-dns
-    - toPorts:
+      toPorts:
         - ports:
             - port: "53"
               protocol: UDP
+            - port: "53"
+              protocol: TCP
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -41,23 +61,57 @@ spec:
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: pod-gateway
+      app.kubernetes.io/controller: main
   egress:
+    # VXLAN carries all client<->gateway tunnel traffic
+    # (client pods, DHCP/DNS/ICMP inside it).
     - toEndpoints:
         - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": prowlarr
             app.kubernetes.io/name: prowlarr
-    - toPorts:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": qbittorrent
+            app.kubernetes.io/name: qbittorrent
+      toPorts:
         - ports:
             - port: "8472"
               protocol: UDP
+    # client_init.sh / client_sidecar.sh ping the gateway pod IP directly
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": prowlarr
+            app.kubernetes.io/name: prowlarr
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": qbittorrent
+            app.kubernetes.io/name: qbittorrent
+      icmps:
+        - fields:
+            - type: 0
+            - type: 8
   ingress:
     - fromEndpoints:
         - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": prowlarr
             app.kubernetes.io/name: prowlarr
-    - toPorts:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": qbittorrent
+            app.kubernetes.io/name: qbittorrent
+      toPorts:
         - ports:
             - port: "8472"
               protocol: UDP
-    - icmps:
+    - fromEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": prowlarr
+            app.kubernetes.io/name: prowlarr
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": qbittorrent
+            app.kubernetes.io/name: qbittorrent
+      icmps:
         - fields:
+            - type: 0
             - type: 8
-              family: IPv4
+    # kubelet probes and kubectl exec originate from the node (host entity);
+    # without this rule ingress deny-by-default would block them
+    - fromEntities:
+        - host

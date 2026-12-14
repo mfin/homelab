@@ -13,7 +13,7 @@ app-template:
           env:
             TZ: Europe/Ljubljana
             QBT_WEBUI_PORT: &port 80
-            QBT_TORRENTING_PORT: &torrentPort 32388
+            QBT_TORRENTING_PORT: &torrentPort 62871  # AirVPN forwarded port, matches pod-gateway publicPorts
           probes:
             liveness: &probes
               enabled: true
@@ -38,6 +38,7 @@ app-template:
       pod:
         annotations:
           reloader.stakater.com/auto: "true"
+          setGateway: "true"
         securityContext:
           runAsUser: 1028
           runAsGroup: 100
@@ -48,15 +49,6 @@ app-template:
       ports:
         http:
           port: *port
-    bittorrent:
-      type: LoadBalancer
-      annotations:
-        lbipam.cilium.io/ips: 10.10.0.245
-      externalTrafficPolicy: Local
-      ports:
-        bt:
-          port: *torrentPort
-          protocol: TCP
   route:
     main:
       hostnames:

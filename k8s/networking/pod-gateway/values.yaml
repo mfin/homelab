@@ -1,57 +1,85 @@
 pod-gateway:
-  enabled: false
-  controller:
-    annotations:
-      reloader.stakater.com/auto: "true"
+  enabled: true
 
-  image:
-    repository: ghcr.io/angelnu/pod-gateway
-    tag: v1.13.0@sha256:a5b032e15f7570493977b330a5a86dcffebb807d35685ad803e47afb62d105f2
+  controllers:
+    main:
+      containers:
+        main:
+          image:
+            repository: ghcr.io/angelnu/pod-gateway
+            tag: v1.13.0@sha256:a5b032e15f7570493977b330a5a86dcffebb807d35685ad803e47afb62d105f2
+        gluetun:
+          enabled: true
+          image:
+            repository: ghcr.io/qdm12/gluetun
+            tag: v3.41.3@sha256:fa19cc76b2af13d57a8d3dc3066f2ada061b1c761b8aecf989b3877c0486e027
+          env:
+            - name: VPN_SERVICE_PROVIDER
+              value: airvpn
+            - name: VPN_TYPE
+              value: wireguard
+            - name: VPN_INTERFACE
+              value: wg0
+            # The gateway maintains its own firewall rules (VPN_BLOCK_OTHER_TRAFFIC)
+            - name: FIREWALL
+              value: "off"
+            - name: DOT
+              value: "off"
+            # Server list: https://raw.githubusercontent.com/qdm12/gluetun/master/internal/storage/servers.json
+            - name: SERVER_COUNTRIES
+              value: Germany
+          envFrom:
+            - secretRef:
+                name: airvpn
+          securityContext:
+            capabilities:
+              add:
+                - NET_ADMIN
+        netshoot:
+          image:
+            repository: nicolaka/netshoot
+            tag: v0.17
+          command:
+            - sleep
+            - infinity
+
+    webhook:
+      containers:
+        main:
+          image:
+            repository: ghcr.io/angelnu/gateway-admision-controller
+            tag: v3.12.0@sha256:6f6ab596afd5fef0ca4648eadfb21cd37ba86fa5afa8b85edcc072976a61fbed
+
+  # The chart's built-in NetworkPolicy only allows the OpenVPN port (1194).
+  # We manage our own CiliumNetworkPolicies in templates/networkpolicies.yaml.
+  networkpolicies:
+    main:
+      enabled: false
 
   DNS: 172.16.1.1
 
-  addons:
-    vpn:
-      enabled: true
-      type: gluetun
-      gluetun:
-        image:
-          repository: ghcr.io/qdm12/gluetun
-          tag: v3.41.1
-      env:
-        - name: VPN_SERVICE_PROVIDER
-          value: airvpn
-        - name: VPN_TYPE
-          value: wireguard
-        - name: VPN_INTERFACE
-          value: wg0
-        - name: FIREWALL
-          value: "off"
-        - name: DOT
-          value: "off"
-        # Server list: https://raw.githubusercontent.com/qdm12/gluetun/master/internal/storage/servers.json
-        - name: SERVER_COUNTRIES
-          value: Germany
-      envFrom:
-        - secretRef:
-            name: airvpn
-      networkPolicy:
-        enabled: false
-      securityContext:
-        capabilities:
-          add:
-            - NET_ADMIN
-
-    netshoot:
-      enabled: true
-
   routed_namespaces:
     - prowlarr
+    - qbittorrent
+
+  # Ports forwarded from the VPN interface to routed PODs.
+  # Reserve these at airvpn.org (Client area -> Ports); they work on all servers.
+  publicPorts:
+    - hostname: qbittorrent
+      IP: 10
+      ports:
+        - type: tcp
+          port: 62871
+        - type: udp
+          port: 62871
 
   settings:
     NOT_ROUTED_TO_GATEWAY_CIDRS: 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16
     VPN_BLOCK_OTHER_TRAFFIC: true
     VPN_INTERFACE: wg0
+    # Match the WireGuard interface MTU so the VXLAN is clamped below it
+    # (otherwise client packets fragment inside the tunnel).
+    VPN_INTERFACE_MTU: "1420"
     VPN_LOCAL_CIDRS: 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16
     VPN_TRAFFIC_PORT: "1637"
     VXLAN_ID: 43
@@ -61,6 +89,13 @@ pod-gateway:
     gatewayAnnotation: setGateway
     gatewayDefault: false
     gatewayLabel: setGateway
-    image:
-      repository: ghcr.io/angelnu/gateway-admision-controller
-      tag: v3.12.0@sha256:6f6ab596afd5fef0ca4648eadfb21cd37ba86fa5afa8b85edcc072976a61fbed
+    # Select namespaces by name so no out-of-band routed-gateway labels are needed
+    namespaceSelector:
+      type: custom
+      custom:
+        matchExpressions:
+          - key: kubernetes.io/metadata.name
+            operator: In
+            values:
+              - prowlarr
+              - qbittorrent

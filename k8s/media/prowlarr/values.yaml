@@ -27,6 +27,7 @@ app-template:
       pod:
         annotations:
           reloader.stakater.com/auto: "true"
+          setGateway: "true"
         securityContext:
           runAsUser: 1028
           runAsGroup: 100
