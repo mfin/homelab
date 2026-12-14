@@ -66,7 +66,6 @@ pod-gateway:
     - autobrr
     - prowlarr
     - qbittorrent
-    - slskd
     - thelounge
 
   # Ports forwarded from the VPN interface to routed PODs.
@@ -79,13 +78,6 @@ pod-gateway:
           port: 62871
         - type: udp
           port: 62871
-    # slskd peer port (Soulseek listens TCP only). Harmless while slskd is
-    # disabled; forward 60835 TCP at AirVPN before flipping replicas to 1.
-    - hostname: slskd
-      IP: 11
-      ports:
-        - type: tcp
-          port: 60835
 
   settings:
     # The image's dnsmasq trust anchors predate the root KSK-2024 rollover,
@@ -117,5 +109,4 @@ pod-gateway:
               - autobrr
               - prowlarr
               - qbittorrent
-              - slskd
               - thelounge
