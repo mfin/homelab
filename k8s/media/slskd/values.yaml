@@ -92,14 +92,14 @@ app-template:
       data:
         slskd.yml: |-
           directories:
-            downloads: /data/soulseek/complete
-            incomplete: /data/soulseek/incomplete
+            downloads: /data/slskd/complete
+            incomplete: /data/slskd/incomplete
           permissions:
             file:
               mode: 750
           shares:
             directories:
-              - /data/soulseek/shared
+              - /data/slskd/shared
             filters:
               - \.ini$
               - Thumbs.db$
