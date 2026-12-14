@@ -23,6 +23,18 @@ app-template:
             LZE_ENABLE: "true"
             MB_PRESETS: "default,sensible,native"
             LZE_TRANSFORMS: "musicbrainz"
+            # DroppedNeedle as a source: its OpenSubsonic API answers at
+            # https://dn.mfin.app/subsonic, so plays from the DN web
+            # player and its Subsonic apps are scrobbled. The API has to
+            # be on in DN (Settings > Connect Apps) and the password is
+            # a DN app password (Profile > Connect Apps), never the
+            # account password; both arrive via multi-scrobbler-secret
+            # (BWS: MULTI_SCROBBLER_DN_USER / MULTI_SCROBBLER_DN_PASSWORD).
+            # Do not also link DN's own scrobbling for the same account,
+            # or plays scrobble twice.
+            SUBSONIC_ID: droppedneedle
+            SUBSONIC_NAME: DroppedNeedle
+            SUBSONIC_URL: https://dn.mfin.app/subsonic
           envFrom:
             - secretRef:
                 name: multi-scrobbler-secret
