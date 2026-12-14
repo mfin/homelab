@@ -1,4 +1,12 @@
 snapshot-controller:
+  # Only the VolumeSnapshot CRDs are kept (VolSync's RBAC/controller watches
+  # volumesnapshots). Nothing takes snapshots: VolSync uses copyMethod Clone,
+  # restores use Direct, and democratic-csi runs no csi-snapshotter sidecar.
+  installCRDs: true
+  controller:
+    enabled: false
+  webhook:
+    enabled: false
   # volumeSnapshotClasses:
   #   - name: local-path
   #     driver: rancher.io/local-path

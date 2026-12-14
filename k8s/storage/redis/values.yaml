@@ -28,6 +28,8 @@ redis-audiomuse:
   fullnameOverride: redis-audiomuse
   controllers:
     main:
+      # audiomuse-ai is scaled to 0; scale back up together with it
+      replicas: 0
       containers:
         main:
           image:
