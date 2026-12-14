@@ -14,6 +14,11 @@ app-template:
             TZ: Europe/Ljubljana
             DOTNET_BUNDLE_EXTRACT_BASE_DIR: /tmp/.net
             SLSKD_APP_DIR: /config
+            # Soulseek connection timeout (server-message waits, ms). The
+            # 5s default timed out on the post-login GetUserStatistics call
+            # several times in a row over the VPN; slskd exits when
+            # post-login actions fail, so give it 15s of headroom.
+            SLSKD_SLSK_CONNECTION_TIMEOUT: "15000"
             SLSKD_HTTP_PORT: &port 80
             SLSKD_NO_AUTH: true
             SLSKD_NO_HTTPS: true
