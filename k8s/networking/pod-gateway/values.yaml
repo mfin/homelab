@@ -20,8 +20,12 @@ pod-gateway:
               value: wireguard
             - name: VPN_INTERFACE
               value: wg0
-            # The gateway maintains its own firewall rules (VPN_BLOCK_OTHER_TRAFFIC)
-            - name: FIREWALL
+            # The gateway enforces its own VPN-only firewall (VPN_BLOCK_OTHER_TRAFFIC
+            # via gateway_init.sh OUTPUT/FORWARD policies). gluetun's default-deny
+            # INPUT would drop the client init pings and the VXLAN decap.
+            # NOTE: FIREWALL was renamed in gluetun v3.40 - v3.41+ silently
+            # ignores the old variable name.
+            - name: FIREWALL_ENABLED_DISABLING_IT_SHOOTS_YOU_IN_YOUR_FOOT
               value: "off"
             - name: DOT
               value: "off"
