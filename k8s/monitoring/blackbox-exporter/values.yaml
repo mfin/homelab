@@ -36,6 +36,28 @@ prometheus-blackbox-exporter:
           validate_answer_rrs:
             fail_if_not_matches_regexp:
               - ".*0.0.0.0"
+      dns_k8s:
+        prober: dns
+        timeout: 5s
+        dns:
+          query_name: lab.mfin.app
+          query_type: A
+          valid_rcodes:
+            - NOERROR
+          validate_answer_rrs:
+            fail_if_not_matches_regexp:
+              - .*10.10.0.241
+      dns_custom:
+        prober: dns
+        timeout: 5s
+        dns:
+          query_name: rpi.mfin.internal
+          query_type: A
+          valid_rcodes:
+            - NOERROR
+          validate_answer_rrs:
+            fail_if_not_matches_regexp:
+              - .*10.10.0.21
   serviceMonitor:
     enabled: false
   prometheusRule:
@@ -52,3 +74,50 @@ prometheus-blackbox-exporter:
         annotations:
           description: |-
             The target {{ $labels.instance }} is currently unreachable
+
+targets:
+  - name: ping-nas
+    endpoint: nas.mfin.internal
+    module: icmp
+  - name: ping-udm
+    endpoint: udm.mfin.internal
+    module: icmp
+  - name: ping-rpi
+    endpoint: rpi.mfin.internal
+    module: icmp
+  - name: ping-dnevna
+    endpoint: 192.168.0.15
+    module: icmp
+  - name: ping-usw
+    endpoint: usw.mfin.internal
+    module: icmp
+  - name: ping-usw-mini
+    endpoint: usw-mini.mfin.internal
+    module: icmp
+  - name: ping-uap
+    endpoint: uap.mfin.internal
+    module: icmp
+  - name: ping-printer
+    endpoint: printer.mfin.internal
+    module: icmp
+  - name: ping-workstation-shelly
+    endpoint: shelly-workstation.iot.mfin.internal
+    module: icmp
+  - name: ping-homelab-shelly
+    endpoint: shelly-homelab.iot.mfin.internal
+    module: icmp
+  - name: dns-blocking
+    endpoint: 10.10.0.3
+    module: dns_blocking
+  - name: dns-k8s
+    endpoint: 10.10.0.3
+    module: dns_k8s
+  - name: dns-custom
+    endpoint: 10.10.0.3
+    module: dns_custom
+  - name: nas-nfs
+    endpoint: nas.mfin.internal:111
+    module: tcp
+  - name: minio
+    endpoint: minio.external-services:9000
+    module: tcp

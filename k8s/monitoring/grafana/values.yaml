@@ -2,6 +2,9 @@ grafana:
   env:
     GF_ANALYTICS_CHECK_FOR_UPDATES: false
     GF_AUTH_GENERIC_OAUTH_CLIENT_ID: grafana
+    GF_AUTH_GENERIC_OAUTH_API_URL: https://pocket.mfin.app/api/oidc/userinfo
+    GF_AUTH_GENERIC_OAUTH_AUTH_URL: https://pocket.mfin.app/authorize
+    GF_AUTH_GENERIC_OAUTH_TOKEN_URL: https://pocket.mfin.app/api/oidc/token
     GF_DATE_FORMATS_USE_BROWSER_LOCALE: true
     GF_EXPLORE_ENABLED: true
     GF_GRAFANA_NET_URL: https://grafana.net
@@ -9,6 +12,12 @@ grafana:
     GF_PANELS_DISABLE_SANITIZE_HTML: true
     GF_SECURITY_ALLOW_EMBEDDING: true
     GF_SECURITY_COOKIE_SAMESITE: grafana
+    GF_SERVER_ROOT_URL: https://grafana.mfin.app
+  envValueFrom:
+    GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET:
+      secretKeyRef:
+        name: grafana-oauth
+        key: client-secret
   rbac:
     pspEnabled: false
   serviceMonitor:
@@ -29,6 +38,7 @@ grafana:
   grafana.ini:
     auth:
       oauth_auto_login: false
+      signout_redirect_url: https://pocket.mfin.app/logout
     auth.generic_oauth:
       enabled: true
       name: PocketID

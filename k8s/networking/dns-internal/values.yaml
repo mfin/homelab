@@ -2,6 +2,9 @@ external-dns:
   fullnameOverride: dns-internal
   provider: rfc2136
 
+  domainFilters:
+    - mfin.app
+
   env:
     - name: EXTERNAL_DNS_RFC2136_HOST
       value: "10.10.0.3"
@@ -35,3 +38,7 @@ external-dns:
     enabled: true
   podAnnotations:
     secret.reloader.stakater.com/reload: dns-internal-secret
+
+bind:
+  zone: mfin.app
+  algorithm: hmac-sha256

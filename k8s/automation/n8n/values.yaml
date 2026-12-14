@@ -63,3 +63,14 @@ app-template:
 
 volsync:
   enabled: true
+
+n8n:
+  url: n8n.mfin.app
+  externalUrl: webhooks.mfin.app
+  ingressTarget: ext.mfin.app
+  smtp:
+    host: smtp.purelymail.com
+    user: homelab@mfin.app
+    sender: n8n@mfin.app
+  postgres:
+    user: n8n

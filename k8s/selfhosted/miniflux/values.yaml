@@ -73,3 +73,10 @@ app-template:
       parentRefs:
         - name: envoy-internal
           namespace: envoy-gateway
+
+miniflux:
+  domain: rss.mfin.app
+  admin:
+    username: mfin
+  postgres:
+    user: miniflux

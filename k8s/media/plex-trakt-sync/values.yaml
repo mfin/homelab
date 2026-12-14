@@ -45,5 +45,12 @@ app-template:
           path: /app/config/config.yml
           readOnly: true
 
+plex:
+  username: mfin
+  baseurl: http://10.10.0.105:32400
+
+trakt:
+  username: matjaz
+
 volsync:
   enabled: true

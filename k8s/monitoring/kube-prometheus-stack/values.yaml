@@ -1,3 +1,6 @@
+default:
+  domain: mfin.app
+  nasIp: 10.10.0.20
 kube-prometheus-stack:
   cleanPrometheusOperatorObjectNames: true
   grafana:
@@ -24,34 +27,11 @@ kube-prometheus-stack:
     additionalRuleLabels:
       temp: temp
   alertmanager:
-    config:
-      global:
-        resolve_timeout: 5m
-      route:
-        group_by: ["alertname", "job"]
-        group_wait: 30s
-        group_interval: 5m
-        repeat_interval: 6h
-        receiver: pushover
-        routes:
-          - receiver: healthchecksio
-            group_wait: 0s
-            group_interval: 1m
-            repeat_interval: 1m
-            matchers:
-              - alertname = "Watchdog"
-          - receiver: "null"
-            matchers:
-              - alertname = "InfoInhibitor"
-          - receiver: pushover
-            matchers:
-              - severity =~ "critical|alert"
-            continue: true
-          - receiver: pushover
-            matchers:
-              - severity = "warning"
-            continue: true
+    # Full alertmanager config lives in the alertmanager-config secret,
+    # created by templates/externalsecret.yaml from Bitwarden.
     alertmanagerSpec:
+      useExistingSecret: true
+      configSecret: alertmanager-config
       storage:
         volumeClaimTemplate:
           spec:
@@ -61,17 +41,23 @@ kube-prometheus-stack:
                 storage: 1Gi
   kubeControllerManager:
     enabled: true
+    endpoints:
+      - 10.10.0.22
     serviceMonitor:
       enabled: true
       https: true
       insecureSkipVerify: true
   kubeScheduler:
     enabled: true
+    endpoints:
+      - 10.10.0.22
     serviceMonitor:
       enabled: true
       https: true
       insecureSkipVerify: true
   kubeProxy:
     enabled: false
+    endpoints:
+      - 10.10.0.22
   kubeEtcd:
     enabled: true

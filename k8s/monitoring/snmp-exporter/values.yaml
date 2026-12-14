@@ -16,3 +16,6 @@ prometheus-snmp-exporter:
 
   serviceMonitor:
     enabled: false
+
+custom:
+  target: synology.mfin.internal

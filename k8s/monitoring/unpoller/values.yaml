@@ -9,6 +9,13 @@ app-template:
           env:
             TZ: Europe/Ljubljana
             UP_INFLUXDB_DISABLE: true
+            UP_UNIFI_DEFAULT_URL: https://gateway.mfin.internal
+            UP_UNIFI_DEFAULT_USER: unifi-poller
+            UP_UNIFI_DEFAULT_PASS:
+              valueFrom:
+                secretKeyRef:
+                  name: unpoller
+                  key: UP_UNIFI_DEFAULT_PASS
           resources:
             requests:
               cpu: 10m
