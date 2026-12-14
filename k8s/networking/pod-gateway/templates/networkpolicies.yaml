@@ -28,7 +28,7 @@ spec:
         - matchLabels:
             "k8s:io.kubernetes.pod.namespace": kube-system
             "k8s:k8s-app": kube-dns
-      toPorts:
+    - toPorts:
         - ports:
             - port: "53"
               protocol: UDP
@@ -45,11 +45,7 @@ spec:
     - toEndpoints:
         - matchLabels:
             app.kubernetes.io/name: prowlarr
-            "k8s:io.kubernetes.pod.namespace": prowlarr
-        - matchLabels:
-            app.kubernetes.io/name: qbittorrent
-            "k8s:io.kubernetes.pod.namespace": qbittorrent
-      toPorts:
+    - toPorts:
         - ports:
             - port: "8472"
               protocol: UDP
@@ -57,15 +53,11 @@ spec:
     - fromEndpoints:
         - matchLabels:
             app.kubernetes.io/name: prowlarr
-            "k8s:io.kubernetes.pod.namespace": prowlarr
-        - matchLabels:
-            app.kubernetes.io/name: qbittorrent
-            "k8s:io.kubernetes.pod.namespace": qbittorrent
-      toPorts:
+    - toPorts:
         - ports:
             - port: "8472"
               protocol: UDP
-      icmps:
+    - icmps:
         - fields:
             - type: 8
               family: IPv4
