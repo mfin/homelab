@@ -63,9 +63,6 @@ apps:
           - /metadata/annotations/deprecated.daemonset.template.generation
   - name: intel-device-plugins-gpu
     path: k8s/system
-  - name: kro
-    path: k8s/system
-    namespace: kro-system
   - name: debug
     path: k8s/system
   - name: tautulli
@@ -117,8 +114,6 @@ apps:
   - name: thelounge
     path: k8s/selfhosted
   - name: n8n
-    path: k8s/automation
-  - name: nocodb
     path: k8s/automation
   - name: postgres
     path: k8s/storage
