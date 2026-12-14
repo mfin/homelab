@@ -10,6 +10,15 @@ app-template:
           # IRC egress via the VPN gateway: same exit IP as the autobrr
           # announce bots, and the home IP stays out of tracker channels.
           setGateway: "true"
+        # The config/logs data (incl. ~2.3GB of IRC history) is owned by
+        # 1028:users from an earlier deployment; the image default user
+        # (node, uid 1000) cannot write it - without this every channel
+        # log and sqlite write fails with EACCES / readonly-database.
+        securityContext:
+          runAsUser: 1028
+          runAsGroup: 100
+          fsGroup: 100
+          fsGroupChangePolicy: "OnRootMismatch"
       containers:
         main:
           image:

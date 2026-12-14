@@ -116,6 +116,13 @@ app-template:
     config:
       enabled: true
       existingClaim: slskd
+      # slskd 0.25.x entrypoint requires /app readable+writable by the
+      # runtime user (hard-coded; ignores SLSKD_APP_DIR). Binaries live
+      # in /slskd, so /app is only a data dir - mounting the config PVC
+      # there satisfies the check while the app keeps using /config.
+      globalMounts:
+        - path: /config
+        - path: /app
     tmp:
       type: emptyDir
 
