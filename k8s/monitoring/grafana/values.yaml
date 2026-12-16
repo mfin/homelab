@@ -37,6 +37,7 @@ grafana:
     enabled: false
   grafana.ini:
     auth:
+      oauth_allow_insecure_email_lookup: true
       oauth_auto_login: false
       signout_redirect_url: https://pocket.mfin.app/logout
     auth.generic_oauth:
