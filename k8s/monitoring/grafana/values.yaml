@@ -58,6 +58,9 @@ grafana:
       disable_login_form: true
     plugins:
       plugin_admin_enabled: true
+  plugins:
+    - victoriametrics-logs-datasource
+      
   datasources:
     datasources.yaml:
       apiVersion: 1
@@ -82,6 +85,10 @@ grafana:
           type: loki
           access: proxy
           url: http://loki-gateway.loki.svc.cluster.local:80
+        - name: VictoriaLogs
+          type: victoriametrics-logs-datasource
+          access: proxy
+          url: http://victorialogs-main.victorialogs.svc.cluster.local:9428
   sidecar:
     dashboards:
       enabled: true
