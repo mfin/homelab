@@ -62,7 +62,7 @@ redis-dispatcharr:
         main:
           image:
             repository: docker.io/library/redis
-            tag: 8.6.1
+            tag: 8.12.2
           resources:
             requests:
               cpu: 23m
