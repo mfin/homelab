@@ -8,6 +8,9 @@ spec:
     xForwardedFor:
       trustedCIDRs:
         - 10.42.0.0/16
+  connection:
+    connectionLimit:
+      value: 100
   http2:
     onInvalidMessage: TerminateStream
   # HTTP/3 (QUIC) deliberately disabled. It is advertised to every
