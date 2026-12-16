@@ -10,7 +10,15 @@ spec:
         - 10.42.0.0/16
   http2:
     onInvalidMessage: TerminateStream
-  http3: {}
+  # HTTP/3 (QUIC) deliberately disabled. It is advertised to every
+  # client via alt-svc and iOS/WebKit/Chromium switch to QUIC
+  # opportunistically - but media streams stall on VPN paths with a
+  # smaller effective MTU (NetBird: user-space WireGuard, 1280-byte
+  # tunnel, UDP-in-UDP): the UI loads over HTTP/2, then playback dies
+  # and the client keeps retrying the cached (24h alt-svc) QUIC hint.
+  # Re-enable per gateway via a targeted policy only if a client that
+  # needs it is tested on every VPN it uses.
+  # http3: {}
   targetSelectors:
     - group: gateway.networking.k8s.io
       kind: Gateway
