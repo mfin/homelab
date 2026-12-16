@@ -16,7 +16,7 @@ spec:
         env:
           - name: DUMP_FILE
             value: "${DUMP_FILE}"
-        image: ghcr.io/mfin/postgres-s3-restore:18.7@sha256:85b20993e8bd29abace2566683c34c9f2a2e5bdea38dcb02734ba4f5e96099fb
+        image: ghcr.io/mfin/postgres-s3-restore:18.7@sha256:c37cabe0fa8b1df6153ebf4d205be9488247ffb8b8b87d93953495c0c327f132
         imagePullPolicy: IfNotPresent
         name: pg-restore
         terminationMessagePath: /dev/termination-log
