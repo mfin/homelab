@@ -52,3 +52,31 @@ redis-audiomuse:
         redis:
           enabled: true
           port: 6379
+redis-dispatcharr:
+  # celery broker + django cache for the dispatcharr app (censored repo),
+  # referenced as redis-dispatcharr.redis.svc.cluster.local
+  fullnameOverride: redis-dispatcharr
+  controllers:
+    main:
+      containers:
+        main:
+          image:
+            repository: docker.io/library/redis
+            tag: 8.6.1
+          resources:
+            requests:
+              cpu: 23m
+              memory: 64M
+            limits:
+              memory: 64M
+      pod:
+        labels:
+          app.kubernetes.io/deployment: redis-dispatcharr
+  service:
+    main:
+      extraSelectorLabels:
+        app.kubernetes.io/deployment: redis-dispatcharr
+      ports:
+        redis:
+          enabled: true
+          port: 6379
