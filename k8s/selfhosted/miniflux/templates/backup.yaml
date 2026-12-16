@@ -15,7 +15,7 @@ spec:
                   name: postgres
               - secretRef:
                   name: minio
-              image: ghcr.io/mfin/postgres-s3-backup:18.7@sha256:14155697dc391d220fc75e0d6ab2f6b133ba22b641a7205089dddc7a5ec59287
+              image: ghcr.io/mfin/postgres-s3-backup:18.7@sha256:8d76e3ebcac3a4c6235d3b3d7b28ec128004705ddb83aa39efa83be7c55dcfe1
               imagePullPolicy: IfNotPresent
               name: miniflux-backup
               terminationMessagePath: /dev/termination-log
