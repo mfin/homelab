@@ -47,7 +47,7 @@ tasks:
     cmds:
       - envsubst < <(cat {{.attachPvcTemplate}}) | kubectl apply -f -
       - kubectl wait pods -n {{.namespace}} {{.pod}} --for condition=Ready --timeout=120s
-      - kubectl exec -it -n {{.namespace}} {{.pod}} -- bash
+      - kubectl exec -it -n {{.namespace}} {{.pod}} -- sh
       - kubectl delete -n {{.namespace}} pod {{.pod}}
 
   shell:
@@ -86,7 +86,7 @@ tasks:
           sed "s|image: debian:latest|image: $IMAGE|" {{.attachPvcTemplate}} | envsubst | kubectl apply -f -
         fi
       - kubectl wait pods -n {{.namespace}} {{.pod}} --for condition=Ready --timeout=120s
-      - kubectl exec -it -n {{.namespace}} {{.pod}} -- bash
+      - kubectl exec -it -n {{.namespace}} {{.pod}} -- sh
       - kubectl delete -n {{.namespace}} pod {{.pod}}
 
   migrate:
