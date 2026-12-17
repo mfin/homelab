@@ -51,7 +51,7 @@ argo-cd:
   repoServer:
     image:
       repository: ghcr.io/mfin/argocd
-      tag: 3.6.6@sha256:9ddbbc919693272887b717c53de1e94b5b4e867ab3116ad4eb23c563fc322c0a
+      tag: 3.6.7@sha256:da3b1416c1f36e0054ec7ddc6acd89fced68c836793248508d75142a12ef05d2
     metrics: *metrics
     rbac:
       - apiGroups:
