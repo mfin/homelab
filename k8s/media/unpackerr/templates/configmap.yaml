@@ -17,6 +17,10 @@ spec:
         unpackerr.conf: |
           debug = true
 
+          [webserver]
+          listen_addr = "0.0.0.0:5656"
+          ui_password = "noauth"
+
           [[sonarr]]
           url = "http://sonarr.sonarr.svc.cluster.local"
           api_key = "{{ `{{ .sonarrApiKey }}` }}"
@@ -31,6 +35,7 @@ spec:
           url = "http://radarr-4k.radarr-4k.svc.cluster.local"
           api_key = "{{ `{{ .radarr4kApiKey }}` }}"
           paths = ["/data/downloads"]
+          max_bytes = "0"
 
           [[lidarr]]
           url = "http://lidarr.lidarr.svc.cluster.local"

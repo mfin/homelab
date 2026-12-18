@@ -8,7 +8,7 @@ app-template:
         main:
           image:
             repository: ghcr.io/unpackerr/unpackerr
-            tag: 0.15.2
+            tag: v1.1.1
           env:
             TZ: Europe/Ljubljana
           probes:
@@ -32,8 +32,22 @@ app-template:
           fsGroupChangePolicy: "OnRootMismatch"
   service:
     main:
-      enabled: false
+      ports:
+        http:
+          port: 5656
+  route:
+    main:
+      hostnames:
+        - unpackerr.mfin.app
+      parentRefs:
+        - name: envoy-internal
+          namespace: envoy-gateway
   persistence:
+    state:
+      enabled: true
+      existingClaim: unpackerr
+      globalMounts:
+        - path: /config
     config:
       enabled: true
       type: configMap
