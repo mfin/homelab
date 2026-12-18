@@ -1,26 +1,73 @@
 app-template:
   controllers:
     main:
-      type: cronjob
-      cronjob:
-        schedule: "@daily"
-        suspend: true
-        ttlSecondsAfterFinished: 86400
+      type: deployment
+      replicas: 1
+      strategy: Recreate
       containers:
         main:
           image:
             repository: ghcr.io/recyclarr/recyclarr
-            tag: 6.0.2
-          command: ["/app/recyclarr/recyclarr"]
-          args: ["sync"]
+            tag: 9.1.0
+          env:
+            TZ: Europe/Ljubljana
+            RECYCLARR_STATE_DIR: /state
+            RECYCLARR_DATA_DIR: /data
+            RECYCLARR_AUTH_DISABLED: "true"
           envFrom:
             - secretRef:
                 name: recyclarr
+          probes:
+            startup:
+              enabled: true
+              custom: true
+              spec:
+                httpGet:
+                  path: /livez
+                  port: &mgmtPort 7983
+                periodSeconds: 2
+                failureThreshold: 150
+            liveness:
+              enabled: true
+              custom: true
+              spec:
+                httpGet:
+                  path: /livez
+                  port: *mgmtPort
+            readiness:
+              enabled: true
+              custom: true
+              spec:
+                httpGet:
+                  path: /readyz
+                  port: *mgmtPort
+                periodSeconds: 5
+          resources:
+            requests:
+              cpu: 10m
+              memory: 200Mi
+            limits:
+              memory: 600Mi
       pod:
-        restartPolicy: OnFailure
+        annotations:
+          reloader.stakater.com/auto: "true"
+        securityContext:
+          runAsUser: 1000
+          runAsGroup: 1000
+          fsGroup: 1000
+          fsGroupChangePolicy: OnRootMismatch
   service:
     main:
-      enabled: false
+      ports:
+        http:
+          port: 7982
+  route:
+    main:
+      hostnames:
+        - recyclarr.mfin.app
+      parentRefs:
+        - name: envoy-internal
+          namespace: envoy-gateway
   persistence:
     config:
       enabled: true
@@ -30,3 +77,13 @@ app-template:
         - path: /config/recyclarr.yml
           readOnly: true
           subPath: recyclarr.yml
+    state:
+      enabled: true
+      existingClaim: recyclarr
+      globalMounts:
+        - path: /state
+    data:
+      enabled: true
+      type: emptyDir
+      globalMounts:
+        - path: /data
