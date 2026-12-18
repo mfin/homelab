@@ -145,3 +145,5 @@ apps:
     path: k8s/media
   - name: vaultwarden
     path: k8s/selfhosted
+  - name: maintainerr
+    path: k8s/media
