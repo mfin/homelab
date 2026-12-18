@@ -147,3 +147,5 @@ apps:
     path: k8s/selfhosted
   - name: maintainerr
     path: k8s/media
+  - name: tracearr
+    path: k8s/media

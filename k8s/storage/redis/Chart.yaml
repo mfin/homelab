@@ -14,3 +14,7 @@ dependencies:
     alias: redis-dispatcharr
     version: 4.6.2
     repository: oci://ghcr.io/bjw-s-labs/helm
+  - name: app-template
+    alias: redis-tracearr
+    version: 4.6.2
+    repository: oci://ghcr.io/bjw-s-labs/helm

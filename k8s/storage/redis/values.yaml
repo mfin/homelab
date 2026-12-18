@@ -80,3 +80,29 @@ redis-dispatcharr:
         redis:
           enabled: true
           port: 6379
+redis-tracearr:
+  fullnameOverride: redis-tracearr
+  controllers:
+    main:
+      containers:
+        main:
+          image:
+            repository: docker.io/library/redis
+            tag: 8.12.2
+          resources:
+            requests:
+              cpu: 23m
+              memory: 64M
+            limits:
+              memory: 128M
+      pod:
+        labels:
+          app.kubernetes.io/deployment: redis-tracearr
+  service:
+    main:
+      extraSelectorLabels:
+        app.kubernetes.io/deployment: redis-tracearr
+      ports:
+        redis:
+          enabled: true
+          port: 6379

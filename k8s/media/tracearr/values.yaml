@@ -1,0 +1,173 @@
+app-template:
+  controllers:
+    main:
+      type: deployment
+      replicas: 1
+      strategy: Recreate
+      containers:
+        main:
+          image:
+            repository: ghcr.io/connorgallopo/tracearr
+            tag: 3.3.3
+          env:
+            TZ: Europe/Ljubljana
+            NODE_ENV: production
+            HOST: 0.0.0.0
+            PORT: &port 3000
+            LOG_LEVEL: info
+            TRUST_PROXY: "true"
+            CORS_ORIGIN: https://tracearr.mfin.app
+            REDIS_URL: redis://redis-tracearr.redis:6379
+          envFrom:
+            - secretRef:
+                name: tracearr
+          probes:
+            startup:
+              enabled: true
+              custom: true
+              spec:
+                httpGet:
+                  path: /health
+                  port: *port
+                periodSeconds: 5
+                failureThreshold: 60
+            liveness:
+              enabled: true
+              custom: true
+              spec:
+                httpGet:
+                  path: /health
+                  port: *port
+                periodSeconds: 30
+                timeoutSeconds: 10
+            readiness:
+              enabled: true
+              custom: true
+              spec:
+                httpGet:
+                  path: /health
+                  port: *port
+                periodSeconds: 10
+                timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 512Mi
+            limits:
+              memory: 1Gi
+      pod:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        securityContext:
+          runAsUser: 1001
+          runAsGroup: 1001
+          fsGroup: 1001
+          fsGroupChangePolicy: OnRootMismatch
+    db:
+      type: statefulset
+      replicas: 1
+      containers:
+        main:
+          image:
+            repository: docker.io/timescale/timescaledb-ha
+            tag: pg18.4-ts2.29.1
+          args:
+            - postgres
+            - -c
+            - timescaledb.license=timescale
+            - -c
+            - timescaledb.max_tuples_decompressed_per_dml_transaction=100000
+            - -c
+            - max_locks_per_transaction=4096
+            - -c
+            - timescaledb.telemetry_level=off
+            - -c
+            - max_connections=150
+          env:
+            POSTGRES_USER: tracearr
+            POSTGRES_DB: tracearr
+            PGDATA: /home/postgres/pgdata/data
+            POSTGRES_PASSWORD:
+              valueFrom:
+                secretKeyRef:
+                  name: tracearr
+                  key: DB_PASSWORD
+          probes:
+            liveness:
+              enabled: true
+              custom: true
+              spec:
+                exec:
+                  command: ["pg_isready", "-U", "tracearr"]
+                initialDelaySeconds: 30
+                periodSeconds: 10
+                timeoutSeconds: 5
+                failureThreshold: 6
+            readiness:
+              enabled: true
+              custom: true
+              spec:
+                exec:
+                  command: ["pg_isready", "-U", "tracearr"]
+                periodSeconds: 10
+                timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              memory: 2Gi
+      pod:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        securityContext:
+          runAsUser: 1000
+          runAsGroup: 1000
+          fsGroup: 1000
+          fsGroupChangePolicy: OnRootMismatch
+  service:
+    main:
+      controller: main
+      ports:
+        http:
+          port: *port
+    db:
+      controller: db
+      ports:
+        postgres:
+          port: 5432
+  route:
+    main:
+      hostnames:
+        - tracearr.mfin.app
+      parentRefs:
+        - name: envoy-internal
+          namespace: envoy-gateway
+      rules:
+        - backendRefs:
+            - identifier: main
+              port: *port
+  persistence:
+    data:
+      enabled: true
+      existingClaim: tracearr
+      advancedMounts:
+        main:
+          main:
+            - path: /data
+    pgdata:
+      enabled: true
+      existingClaim: tracearr-db
+      advancedMounts:
+        db:
+          main:
+            - path: /home/postgres/pgdata
+    shm:
+      enabled: true
+      type: emptyDir
+      medium: Memory
+      sizeLimit: 512Mi
+      advancedMounts:
+        db:
+          main:
+            - path: /dev/shm
