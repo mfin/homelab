@@ -20,6 +20,7 @@ spec:
           [webserver]
           listen_addr = "0.0.0.0:5656"
           ui_password = "noauth"
+          upstreams = ["10.42.0.0/16"]
 
           [[sonarr]]
           url = "http://sonarr.sonarr.svc.cluster.local"
