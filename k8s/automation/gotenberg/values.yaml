@@ -5,7 +5,7 @@ app-template:
         main:
           image:
             repository: gotenberg/gotenberg
-            tag: 8.40.0
+            tag: 9.16.0
           resources:
             requests:
               cpu: 200m
