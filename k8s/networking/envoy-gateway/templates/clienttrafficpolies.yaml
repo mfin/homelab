@@ -8,6 +8,7 @@ spec:
     xForwardedFor:
       trustedCIDRs:
         - 10.42.0.0/16
+        - 10.10.0.112/32
   connection:
     connectionLimit:
       value: 100
