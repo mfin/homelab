@@ -1,3 +1,5 @@
+app:
+  enabled: false
 prometheus-blackbox-exporter:
   fullnameOverride: blackbox-exporter
   pspEnabled: false
