@@ -1,3 +1,4 @@
+{{- if .Values.app.enabled }}
 {{- range $index, $target := .Values.targets }}
 ---
 apiVersion: monitoring.coreos.com/v1
@@ -35,4 +36,5 @@ spec:
     matchLabels:
       app.kubernetes.io/instance: blackbox-exporter
       app.kubernetes.io/name: prometheus-blackbox-exporter
+{{- end }}
 {{- end }}
