@@ -30,6 +30,12 @@ kube-prometheus-stack:
           static_configs:
             - targets:
                 - caddy.svc.mfin.internal:2020
+        - job_name: caddy-ne
+          scheme: http
+          metrics_path: /metrics
+          static_configs:
+            - targets:
+                - caddy.svc.mfin.internal:9100
   defaultRules:
     additionalRuleLabels:
       temp: temp
