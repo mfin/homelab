@@ -23,6 +23,13 @@ kube-prometheus-stack:
       serviceMonitorSelectorNilUsesHelmValues: false
       podMonitorSelectorNilUsesHelmValues: false
       probeSelectorNilUsesHelmValues: false
+      additionalScrapeConfigs:
+        - job_name: caddy
+          scheme: http
+          metrics_path: /metrics
+          static_configs:
+            - targets:
+                - caddy.svc.mfin.internal:2020
   defaultRules:
     additionalRuleLabels:
       temp: temp
