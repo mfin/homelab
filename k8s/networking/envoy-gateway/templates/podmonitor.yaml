@@ -1,0 +1,26 @@
+# Scrapes /stats/prometheus from every Envoy proxy pod directly — the path
+# Envoy Gateway's docs recommend for the Prometheus Operator, replacing the
+# envoy-metrics Service + ServiceMonitor from before.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: envoy-proxy
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: envoy
+      app.kubernetes.io/component: proxy
+  namespaceSelector:
+    matchNames:
+      - envoy-gateway
+  podMetricsEndpoints:
+    - port: metrics
+      path: /stats/prometheus
+      interval: 30s
+      scrapeTimeout: 10s
+      relabelings:
+        # gateway.envoyproxy.io/owning-gateway-name on the proxy pod
+        # -> "gateway" on the scraped target (envoy-internal / envoy-external)
+        - sourceLabels:
+            - __meta_kubernetes_pod_label_gateway_envoyproxy_io_owning_gateway_name
+          targetLabel: gateway

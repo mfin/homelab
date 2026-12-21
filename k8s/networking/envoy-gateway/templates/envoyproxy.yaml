@@ -24,6 +24,9 @@ spec:
     drainTimeout: 180s
   telemetry:
     metrics:
+      # Per-host (per-virtual-host, i.e. per Gateway hostname) Envoy stats.
+      # Adds vhost.* series to /stats/prometheus, e.g. downstream_rq_total per hostname.
+      enableVirtualHostStats: true
       prometheus:
         compression:
           type: Zstd
