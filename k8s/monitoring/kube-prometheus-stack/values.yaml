@@ -36,6 +36,18 @@ kube-prometheus-stack:
           static_configs:
             - targets:
                 - caddy.svc.mfin.internal:9100
+        - job_name: proxmox
+          scheme: http
+          metrics_path: /metrics
+          static_configs:
+            - targets:
+                - proxmox.mtl.mfin.internal:9100
+        - job_name: rpi
+          scheme: http
+          metrics_path: /metrics
+          static_configs:
+            - targets:
+                - rpi.mtl.mfin.internal:9100
   defaultRules:
     additionalRuleLabels:
       temp: temp
