@@ -1,0 +1,172 @@
+victoria-metrics-k8s-stack:
+  fullnameOverride: victoria-metrics
+
+  # Grafana is deployed as its own app.
+  grafana:
+    enabled: false
+
+  defaultDatasources:
+    victoriametrics:
+      # The sync job binds default dashboards to the uid of the isDefault
+      # datasource. It must match the "Prometheus" datasource of the external
+      # Grafana, which talks to vmsingle.
+      datasources:
+        - name: VictoriaMetrics
+          type: prometheus
+          access: proxy
+          uid: Prometheus
+          isDefault: true
+        - name: VictoriaMetrics (DS)
+          isDefault: false
+          access: proxy
+          uid: VictoriaMetricsDS
+          type: victoriametrics-metrics-datasource
+          plugin: true
+
+  vmsingle:
+    spec:
+      storage:
+        storageClassName: local-hostpath
+
+  # Static targets that were additionalScrapeConfigs in kube-prometheus-stack.
+  vmagent:
+    spec:
+      inlineScrapeConfig: |
+        - job_name: caddy
+          scheme: http
+          metrics_path: /metrics
+          static_configs:
+            - targets:
+                - caddy.svc.mfin.internal:2020
+        - job_name: caddy-ne
+          scheme: http
+          metrics_path: /metrics
+          static_configs:
+            - targets:
+                - caddy.svc.mfin.internal:9100
+        - job_name: proxmox
+          scheme: http
+          metrics_path: /metrics
+          static_configs:
+            - targets:
+                - proxmox.mtl.mfin.internal:9100
+        - job_name: rpi
+          scheme: http
+          metrics_path: /metrics
+          static_configs:
+            - targets:
+                - rpi.mtl.mfin.internal:9100
+
+  # Logs: vlagent is a daemonset with built-in kubernetes log collection
+  # (spec.k8sCollector.enabled) and remote-writes to vlsingle.
+  vlagent:
+    enabled: true
+  vlsingle:
+    enabled: true
+    spec:
+      retentionPeriod: "2"
+      storage:
+        storageClassName: local-hostpath
+        resources:
+          requests:
+            storage: 10Gi
+      # Syslog receiver for network devices (RFC3164/RFC5424, UDP and TCP).
+      # Binds on a high port — 514 is privileged and the pod runs as a
+      # non-root user — and the dedicated LoadBalancer service below maps
+      # the standard 514 onto it.
+      syslogSpec:
+        udpListeners:
+          - listenPort: 5514
+        tcpListeners:
+          - listenPort: 5514
+      # Extra service exposing just the syslog listener as 10.10.0.254:514
+      # (Cilium LB-IPAM from the l2 pool, announced over L2 like the envoy
+      # gateways on .251/.252).
+      serviceSpec:
+        metadata:
+          name: vlsingle-syslog
+          annotations:
+            lbipam.cilium.io/ips: 10.10.0.254
+        spec:
+          type: LoadBalancer
+          ports:
+            - name: syslog-udp
+              port: 514
+              protocol: UDP
+              targetPort: 5514
+            - name: syslog-tcp
+              port: 514
+              protocol: TCP
+              targetPort: 5514
+
+  # Full alertmanager config lives in the alertmanager-config secret,
+  # created by templates/externalsecret.yaml from Bitwarden.
+  alertmanager:
+    spec:
+      configSecret: alertmanager-config
+      storage:
+        volumeClaimTemplate:
+          spec:
+            storageClassName: local-hostpath
+            resources:
+              requests:
+                storage: 1Gi
+
+  # Control plane components are reached on a static IP with self-signed certs.
+  kubeControllerManager:
+    endpoints:
+      - 10.10.0.22
+    vmScrape:
+      spec:
+        endpoints:
+          - port: http-metrics
+            scheme: https
+            tlsConfig:
+              insecureSkipVerify: true
+  kubeScheduler:
+    endpoints:
+      - 10.10.0.22
+    vmScrape:
+      spec:
+        endpoints:
+          - port: http-metrics
+            scheme: https
+            tlsConfig:
+              insecureSkipVerify: true
+  kubeEtcd:
+    endpoints:
+      - 10.10.0.22
+    vmScrape:
+      spec:
+        endpoints:
+          - port: http-metrics
+            scheme: https
+            tlsConfig:
+              insecureSkipVerify: true
+  kubeProxy:
+    enabled: false
+
+  defaultDashboards:
+    dashboards:
+      apiserver:
+        enabled: true
+      k8s-resources-cluster:
+        enabled: true
+      k8s-resources-namespace:
+        enabled: true
+      k8s-resources-node:
+        enabled: true
+      k8s-resources-nodes-overview:
+        enabled: true
+      k8s-resources-pod:
+        enabled: true
+      k8s-resources-workload:
+        enabled: true
+      k8s-resources-workloads-namespace:
+        enabled: true
+      node-rsrc-use:
+        enabled: true
+      nodes:
+        enabled: true
+      persistentvolumesusage:
+        enabled: true

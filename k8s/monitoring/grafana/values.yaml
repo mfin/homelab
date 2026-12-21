@@ -73,22 +73,20 @@ grafana:
         - name: Prometheus
           type: prometheus
           access: proxy
-          url: http://kube-prometheus-stack-prometheus.kube-prometheus-stack.svc.cluster.local:9090
+          url: http://vmsingle-victoria-metrics.victoria-metrics.svc.cluster.local:8428
           isDefault: true
+          uid: Prometheus
         - name: Alertmanager
           type: alertmanager
           access: proxy
-          url: http://kube-prometheus-stack-alertmanager.kube-prometheus-stack.svc.cluster.local:9093
+          url: http://vmalertmanager-victoria-metrics.victoria-metrics.svc.cluster.local:9093
           jsonData:
             implementation: prometheus
-        - name: Loki
-          type: loki
-          access: proxy
-          url: http://loki-gateway.loki.svc.cluster.local:80
         - name: VictoriaLogs
           type: victoriametrics-logs-datasource
           access: proxy
-          url: http://victorialogs-main.victorialogs.svc.cluster.local:9428
+          url: http://vlsingle-victoria-metrics.victoria-metrics.svc.cluster.local:9428
+          uid: VictoriaLogs
   sidecar:
     dashboards:
       enabled: true

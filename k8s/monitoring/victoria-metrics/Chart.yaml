@@ -1,0 +1,7 @@
+apiVersion: v2
+name: victoria-metrics
+version: 0.0.0
+dependencies:
+  - name: victoria-metrics-k8s-stack
+    version: 0.101.0
+    repository: https://victoriametrics.github.io/helm-charts

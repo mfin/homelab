@@ -67,7 +67,7 @@ apps:
     path: k8s/system
   - name: tautulli
     path: k8s/media
-  - name: kube-prometheus-stack
+  - name: victoria-metrics
     path: k8s/monitoring
   - name: grafana
     path: k8s/monitoring

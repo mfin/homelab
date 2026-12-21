@@ -1,0 +1,21 @@
+---
+# Programmatic log ingest on logs.mfin.app/insert/* is CIDR-gated instead of
+# OIDC-protected: caddy (10.10.0.107) ships logs over HTTP but cannot complete
+# an OIDC flow. Everything else on the hostname stays behind PocketID via
+# oidc.yaml. Mirrors the policy the old manually-deployed VictoriaLogs had.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: logs-ingest
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: logs-ingest
+  authorization:
+    defaultAction: Deny
+    rules:
+      - action: Allow
+        principal:
+          clientCIDRs:
+            - 10.10.0.107/32

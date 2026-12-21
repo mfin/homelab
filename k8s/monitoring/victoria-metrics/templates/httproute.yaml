@@ -1,0 +1,96 @@
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: metrics
+spec:
+  hostnames:
+    - metrics.mfin.app
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: envoy-internal
+      namespace: envoy-gateway
+  rules:
+    - backendRefs:
+        - group: gateway.envoyproxy.io
+          kind: Service
+          name: vmsingle-victoria-metrics
+          port: 8428
+      matches:
+        - path:
+            type: PathPrefix
+            value: /
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: alerts
+spec:
+  hostnames:
+    - alerts.mfin.app
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: envoy-internal
+      namespace: envoy-gateway
+  rules:
+    - backendRefs:
+        - group: gateway.envoyproxy.io
+          kind: Service
+          name: vmalertmanager-victoria-metrics
+          port: 9093
+      matches:
+        - path:
+            type: PathPrefix
+            value: /
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: logs
+spec:
+  hostnames:
+    - logs.mfin.app
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: envoy-internal
+      namespace: envoy-gateway
+  rules:
+    - backendRefs:
+        - group: gateway.envoyproxy.io
+          kind: Service
+          name: vlsingle-victoria-metrics
+          port: 9428
+      matches:
+        - path:
+            type: PathPrefix
+            value: /
+---
+# Ingest endpoints, split from the OIDC-protected logs UI route above:
+# programmatic senders (caddy) cannot do the OIDC dance, so /insert/* gets
+# CIDR authorization instead (see authorization.yaml). The longer prefix
+# wins over the / route, so only the UI and queries require a login.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: logs-ingest
+spec:
+  hostnames:
+    - logs.mfin.app
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: envoy-internal
+      namespace: envoy-gateway
+  rules:
+    - backendRefs:
+        - group: gateway.envoyproxy.io
+          kind: Service
+          name: vlsingle-victoria-metrics
+          port: 9428
+      matches:
+        - path:
+            type: PathPrefix
+            value: /insert

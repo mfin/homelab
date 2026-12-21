@@ -1,7 +1,7 @@
 # Control-plane metrics (envoy_gateway_*: xDS updates, translation errors,
 # ...) from the envoy-gateway controller. The chart ships the controller
 # Service with a metrics port (19001) and only prometheus.io annotations on
-# the pod, which kube-prometheus-stack does not act on — this makes it
+# the pod, which the monitoring stack does not act on — this makes it
 # actually collected.
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
