@@ -1,14 +1,14 @@
 {{- if .Values.app.enabled }}
 {{- range $index, $target := .Values.targets }}
 ---
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMServiceScrape
 metadata:
   name: blackbox-exporter-{{ $target.name }}
 spec:
   endpoints:
   - interval: 1m
-    metricRelabelings:
+    metricRelabelConfigs:
     - action: replace
       replacement: {{ $target.name }}
       sourceLabels:

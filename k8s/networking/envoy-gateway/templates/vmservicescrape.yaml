@@ -3,8 +3,8 @@
 # Service with a metrics port (19001) and only prometheus.io annotations on
 # the pod, which the monitoring stack does not act on — this makes it
 # actually collected.
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMServiceScrape
 metadata:
   name: envoy-gateway-controller
 spec:

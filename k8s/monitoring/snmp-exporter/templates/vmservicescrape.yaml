@@ -1,11 +1,11 @@
-apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMServiceScrape
 metadata:
   name: snmp-exporter-synology
 spec:
   endpoints:
   - honorLabels: true
-    metricRelabelings:
+    metricRelabelConfigs:
     - action: replace
       replacement: {{ .Values.custom.target }}
       sourceLabels:
