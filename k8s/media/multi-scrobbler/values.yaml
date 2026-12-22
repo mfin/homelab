@@ -12,11 +12,11 @@ app-template:
             TZ: Europe/Ljubljana
             BASE_URL: https://multi-scrobbler.mfin.app
             AUTH_MODE: disabled
-            KOITO_ID: unnamed-koito
+            KOITO_ID: koito
             KOITO_USER: mfin
             KOITO_URL: http://koito.koito:4110
-            LZ_ID: unnamed-lz
-            LZE_ID: unnamed
+            LZ_ID: listenbrainz
+            LZE_ID: navidrome
             LZE_ENABLE: "true"
             MB_PRESETS: "default,sensible,native"
             LZE_TRANSFORMS: "musicbrainz"
