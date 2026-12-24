@@ -8,7 +8,7 @@ app-template:
         main:
           image:
             repository: ghcr.io/connorgallopo/tracearr
-            tag: 3.3.3
+            tag: 3.4.0
           env:
             TZ: Europe/Ljubljana
             NODE_ENV: production
