@@ -17,7 +17,7 @@ app-template:
         main:
           image:
             repository: ghcr.io/n8n-io/n8n
-            tag: 3.5.8@sha256:ff6579e7045a8916ea101cc11081ed7a3593d5cab61ad31d07fa48d2e1155f9b
+            tag: 3.8.2@sha256:8a9a8078a143bbd0ef31110b55d3cd4c3733fab5b475e18c36bca11b29974278
           command: ["n8n"]
           env:
             GENERIC_TIMEZONE: Europe/Ljubljana
